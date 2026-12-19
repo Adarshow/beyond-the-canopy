@@ -11,8 +11,9 @@ from app.data.schemas import (
 )
 from app.intelligence.ecology import ecological_support
 from app.intelligence.fusion import fuse_evidence
-from app.intelligence.novelty import classify_observation
+from app.intelligence.novelty import classify_observation, unfamiliar_evidence
 from app.intelligence.priority import investigation_priority
+from app.ml.embeddings import recognition_artifacts
 
 PIPELINES = {"audio": ("audio_pipeline", "analyze_audio"), "image": ("vision_pipeline", "analyze_image")}
 logger = logging.getLogger(__name__)
@@ -48,7 +49,11 @@ def infer(modality: str, path: Path, embedding_root: Path) -> Evidence:
     handler = getattr(import_module(f"app.ml.{module}"), function, None)
     if not callable(handler):
         raise InferenceUnavailable(f"The {modality} inference pipeline is unavailable.")
-    output = dict(handler(str(path)))
+    token = recognition_artifacts.set(embedding_root.parent)
+    try:
+        output = dict(handler(str(path)))
+    finally:
+        recognition_artifacts.reset(token)
     output.setdefault("modality", modality)
     evidence = Evidence.model_validate(output)
     if evidence.modality != modality:
@@ -97,6 +102,8 @@ def analyze_observation(
 
         for candidate in evidence.candidates:
             species = aliases.get(label_key(candidate.species_id)) or aliases.get(label_key(candidate.species_name))
+            if candidate.scientific_name:
+                species = aliases.get(label_key(candidate.scientific_name)) or species
             if species:
                 candidate.species_id = species.species_id
                 candidate.species_name = species.species_name
@@ -114,6 +121,8 @@ def analyze_observation(
             biological_score=evidence.biological_score if available else None,
             noise_score=evidence.noise_score if available else None,
             prototype_distance=evidence.prototype_distance if available else None,
+            taxonomy_model=evidence.taxonomy_model if available else None,
+            unfamiliar_score=evidence.unfamiliar_score if available else None,
             source=evidence.source, candidates=evidence.candidates, warnings=evidence.warnings,
             events=evidence.events, detections=evidence.detections, assets=assets,
             spectrogram_url=assets.get("spectrogram"), media_url=item.media.get(modality),
@@ -157,11 +166,7 @@ def analyze_observation(
         reason = f"Event-level review uses independent detections. {best_reason}"
         explanation.extend(f"{entry.modality.capitalize()} decision: {decision[0]}." for entry, decision, _ in independent)
     elif status == "novel_candidate":
-        eligible = [
-            entry for entry in processed if entry.biological_score >= thresholds.biological
-            and entry.quality_score >= thresholds.quality and entry.prototype_distance is not None
-            and entry.prototype_distance > thresholds.distance
-        ]
+        eligible = [entry for entry in processed if unfamiliar_evidence(entry, thresholds)]
 
     ecology = ecological_support(item, species or (candidates[0] if candidates and status == "ambiguous" else None), references)
     if fusion.biological_agreement:

@@ -2,6 +2,8 @@
 
 The API is rooted at `/api`. FastAPI serves Swagger UI at `/docs` and the OpenAPI document at `/openapi.json`. The JSON schemas in this directory define the observation and analysis objects.
 
+The blind evaluation profile can identify species from a published taxonomy without project references. In that mode `taxonomy_model` names the classifier, `scientific_name` allows cross-modal taxon matching, and `prototype_distance` stays null when no local distance was measured. `unfamiliar_score` represents weak species coverage supported by independent biological evidence.
+
 | Method | Endpoint | Request or response |
 |---|---|---|
 | GET | `/api/health` | Health status |

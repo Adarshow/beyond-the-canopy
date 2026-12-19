@@ -22,6 +22,10 @@ The API is available at `http://127.0.0.1:8000`. Open `/docs` for interactive re
 
 Place organiser media and annotation CSVs under `datasets/`. Run `POST /api/dataset/import` to register them and `python -m scripts.analyze_dataset` from `backend/` to analyse imported records with the Developer 1 models. The database and generated media are stored under `artifacts/`.
 
+See the [recognition guide](docs/recognition.md) to select the offline or pretrained encoders, build a training-only species catalogue, and run audio and camera-trap recognition.
+
+For judging on a private dataset, use the [blind evaluation profile](docs/blind-evaluation.md). It runs the published species taxonomies locally and accepts organiser media at evaluation time.
+
 For a local workflow demonstration, set `$env:OOTY_ALLOW_MOCK = "1"` before starting Uvicorn. In `POST /api/observations/analyze`, upload valid audio or image media and select an explicit `mock_case`. Rebuild clusters after importing or analysing a batch. Baseline decision thresholds are configurable using `OOTY_THRESHOLDS` and require calibration on held-out organiser data.
 
 Run the backend tests from `backend/`.

@@ -4,11 +4,11 @@ import re
 import sqlite3
 from pathlib import Path
 
-import soundfile
 from PIL import Image
 from pydantic import ValidationError
 
 from app.data import repository as data
+from app.data.audio_io import open_audio
 from app.data.schemas import ImportRequest, Observation, Species
 
 EXTENSIONS = {
@@ -37,7 +37,7 @@ def verify_media(path: Path, modality: str) -> None:
         with Image.open(path) as image:
             image.load()
     else:
-        with soundfile.SoundFile(path) as clip:
+        with open_audio(path) as clip:
             if not len(clip) or not len(clip.read(1)):
                 raise ValueError("Audio file is empty.")
             clip.seek(len(clip) - 1)

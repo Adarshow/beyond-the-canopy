@@ -1,0 +1,4 @@
+# Optional YAMNet adapter. Use a Python 3.11 environment.
+tensorflow>=2.16,<3
+tensorflow-hub>=0.16,<1
+tf-keras>=2.16,<3

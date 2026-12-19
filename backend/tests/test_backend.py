@@ -125,6 +125,11 @@ def test_real_adapter_ecology_and_evaluation(environment, monkeypatch):
         "history.wav,ridge,X,Blue bird,forest,2024-10-09T10:00:00Z\n", encoding="utf-8"
     )
     assert client.post("/api/dataset/import").json()["total_observations"] == 1
+
+    def unavailable(path):
+        raise RuntimeError("Fixture pipeline unavailable")
+
+    monkeypatch.setattr(audio_pipeline, "analyze_audio", unavailable)
     absent = upload(client).json()
     assert absent["status"] == "ambiguous"
     assert absent["inference_source"] == "unavailable"

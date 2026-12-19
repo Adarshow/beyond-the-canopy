@@ -7,11 +7,11 @@ from app.intelligence.clustering import rebuild
 from app.main import app
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Run real inference on imported observations.")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--force", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive.")
     state = app.state

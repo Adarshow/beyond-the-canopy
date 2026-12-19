@@ -1,6 +1,16 @@
 from app.data.schemas import Candidate, Evidence, Fusion, Scores, Status, Thresholds
 
 
+def unfamiliar_evidence(item: Evidence, thresholds: Thresholds) -> bool:
+    return (
+        item.quality_score >= thresholds.quality and item.biological_score >= thresholds.biological
+        and (
+            (item.prototype_distance is not None and item.prototype_distance > thresholds.distance)
+            or (item.taxonomy_model is not None and (item.unfamiliar_score or 0) >= 0.60)
+        )
+    )
+
+
 def classify_observation(
     evidence: list[Evidence], fusion: Fusion, candidates: list[Candidate], thresholds: Thresholds
 ) -> tuple[Status, Scores, str]:
@@ -18,8 +28,18 @@ def classify_observation(
     ) if distances else None
     match = fusion.fusion_score
     margin = max(0, match - (candidates[1].score if len(candidates) > 1 else 0))
+    taxonomy_support = bool(candidates) and any(
+        item.taxonomy_model and item.quality_score >= thresholds.quality
+        and any(candidate.species_id == candidates[0].species_id and candidate.score >= thresholds.known
+                for candidate in item.candidates)
+        for item in evidence
+    )
+    unfamiliar = max(
+        (item.unfamiliar_score or 0 for item in evidence if unfamiliar_evidence(item, thresholds)),
+        default=0.0,
+    )
     scores = Scores(
-        known_match=match, novelty=min(1, distance) if distance is not None else 0,
+        known_match=match, novelty=max(unfamiliar, min(1, distance) if distance is not None else 0),
         biological=min(1, biological), noise=min(1, noise), quality=min(1, quality),
         candidate_margin=margin, prototype_distance=distance,
     )
@@ -31,16 +51,22 @@ def classify_observation(
         return "ambiguous", scores, f"Observation quality ({quality:.2f}) is below {thresholds.quality:.2f}."
     if noise >= thresholds.noise and biological < thresholds.biological:
         return "noise", scores, f"Noise evidence ({noise:.2f}) exceeds biological evidence ({biological:.2f})."
-    if distance is None:
-        return "ambiguous", scores, "Reference embedding distance is unavailable."
     if (
         biological >= thresholds.biological and match >= thresholds.known
-        and margin >= thresholds.margin and distance <= thresholds.distance
+        and margin >= thresholds.margin
     ):
-        return "known", scores, f"Known match {match:.2f}, candidate margin {margin:.2f}, reference distance {distance:.2f}."
-    if biological >= thresholds.biological and distance > thresholds.distance and match < thresholds.known:
+        if distance is not None and distance <= thresholds.distance:
+            return "known", scores, f"Known match {match:.2f}, candidate margin {margin:.2f}, reference distance {distance:.2f}."
+        if taxonomy_support:
+            return "known", scores, f"Pretrained taxonomy supports this species (match {match:.2f}, candidate margin {margin:.2f})."
+    if biological >= thresholds.biological and match < thresholds.known and not taxonomy_support and (
+        (distance is not None and distance > thresholds.distance) or unfamiliar >= 0.60
+    ):
+        basis = f"reference distance {distance:.2f}" if distance is not None else f"unfamiliar evidence {unfamiliar:.2f}"
         return "novel_candidate", scores, (
-            f"Biological evidence {biological:.2f}, known match {match:.2f}, reference distance {distance:.2f}. "
+            f"Biological evidence {biological:.2f}, known match {match:.2f}, {basis}. "
             "The unfamiliar pattern requires scientific review."
         )
+    if distance is None:
+        return "ambiguous", scores, "Available biological and species evidence does not support a confident decision."
     return "ambiguous", scores, f"Evidence is inconclusive (known match {match:.2f}, candidate margin {margin:.2f}, reference distance {distance:.2f})."

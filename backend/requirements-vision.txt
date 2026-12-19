@@ -1,0 +1,5 @@
+# Optional DINOv2 and MegaDetector adapters. Use a Python 3.11 environment.
+torch>=2.6,<3
+torchvision>=0.21,<1
+transformers>=4.49,<5
+megadetector>=10,<11
