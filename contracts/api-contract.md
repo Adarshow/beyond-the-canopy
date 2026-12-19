@@ -1,8 +1,38 @@
-# API contract
+# Biodiversity Intelligence API
 
-The JSON schemas in this directory define the API payload contracts:
+The API is rooted at `/api`. FastAPI serves Swagger UI at `/docs` and the OpenAPI document at `/openapi.json`. The JSON schemas in this directory define the observation and analysis objects.
 
-- `observation.json` describes observation payloads.
-- `analysis_response.json` describes analysis responses.
+| Method | Endpoint | Request or response |
+|---|---|---|
+| GET | `/api/health` | Health status |
+| POST | `/api/dataset/import` | JSON with optional dataset-relative `path`, `manifest`, and `taxonomy`. Returns counts and row-level errors. |
+| GET | `/api/observations` | Array of observations. Supports `modality`, `status`, `site_id`, `offset`, and `limit`. |
+| GET | `/api/observations/{id}` | Observation with its analysis and other observation IDs in the same event. |
+| POST | `/api/observations/analyze` | Multipart `audio` and/or `image`, plus optional `metadata` JSON text and `mock_case`. Returns a persisted analysis. |
+| POST | `/api/observations/{id}/analyze` | Runs inference on stored media. |
+| POST | `/api/events/{id}/analyze` | JSON containing `audio_id`, `image_id` and optional `same_target`. Both IDs must belong to the event. |
+| GET | `/api/species` | Species catalogue with canonical IDs, names, and aliases. |
+| GET | `/api/clusters` | `clusters` and `outliers`, optionally filtered by `modality` and `source`. |
+| POST | `/api/clusters/rebuild` | Recomputes the cluster snapshot. Optional query parameters `eps` and `min_samples` default to cosine distance 0.15 and three samples. |
+| GET | `/api/dashboard` | Counts, species distribution, temporal and geographic trends, and modality availability. |
+| GET | `/api/investigations` | Prioritised observation and cluster queue. |
+| GET | `/api/ecology` | Observed history by site, habitat and UTC hour, geotagged records, and unusual observations. |
+| GET | `/api/evaluation` | Report from the local held-out evaluation command, or `status: unavailable`. |
 
-Populate the schemas as the corresponding API behavior is defined.
+Upload metadata accepts `event_id`, `same_target`, `timestamp`, `site_id`, `latitude`, `longitude`, `habitat`, `elevation` in metres, `season`, and `conditions`. Include a timezone offset when known. Timestamps without an offset are interpreted as UTC. Set `same_target` only when the files are known to describe the same target. Independently inferred event species are returned in `identified_species` and the per-modality fields.
+
+Analysis statuses are `known`, `novel_candidate`, `noise`, and `ambiguous`. `inference_source` is `real`, `mock`, `mixed`, or `unavailable`. Dashboard, ecology, and investigation endpoints support `?source=real` and the other source values. The dashboard includes counts by inference source. Resolve media URLs against the API origin. Plot discovery points grouped by `projection_id`. A rebuild updates cluster membership and recurrence-based priorities on subsequent reads.
+
+## Developer 1 model adapter
+
+Implement `analyze_audio(file_path: str) -> dict` in `app.ml.audio_pipeline` and `analyze_image(file_path: str) -> dict` in `app.ml.vision_pipeline`. Each dictionary supplies `quality_score`, `biological_score`, and `noise_score` on a 0–1 scale. Include `prototype_distance` as a cosine distance on a 0–2 scale, or null when no reference distance exists. Supply ranked `candidates` with `species_id`, `species_name`, and `score`. Use the canonical species IDs from the catalogue.
+
+Optional fields include `modality`, `status` (defaults to `processed`), `model_version`, `embedding_space`, `events`, `detections`, `warnings`, and `assets`. To enable clustering, supply a finite embedding as `embedding`, or supply an `embedding_id` whose JSON vector is stored at `artifacts/embeddings/{id}.json`. Set `embedding_space` to an identifier that changes with the encoder or feature representation. Embeddings remain private. Store generated frontend assets under `artifacts/media` and return their paths as `/media/...` URLs. `assets.spectrogram` also appears as `modalities.audio.spectrogram_url`.
+
+To enable local synthetic fixtures, set `OOTY_ALLOW_MOCK=1` before starting the API. Pass `mock_case` explicitly as `known`, `novel`, `noise`, `ambiguous`, or `conflict`. The conflict fixture requires both modalities and `same_target: true`. If a real pipeline is unavailable, the response records the unavailable modality and gives an ambiguous decision when neither modality succeeds.
+
+## Dataset import and evaluation
+
+The importer scans the configured dataset directory for audio, images, and CSV manifests. Annotate files with columns `observation_id,modality,file_path,species_id,event_id,site_id,timestamp,habitat,latitude,longitude` as available. A manifest's relative media paths resolve from that manifest's directory. Optional `species.csv` columns are `species_id,species_name,scientific_name,aliases`. Separate aliases with `|`. Media with no annotation is imported as unlabelled. The import response reports duplicates, unreadable files, and invalid records.
+
+From `backend/`, run `python -m scripts.analyze_dataset` to analyse imported media and rebuild clusters. Use `--limit` for a representative subset and `--force` to repeat previously successful real analysis. Run `python -m scripts.evaluate PATH_TO_HELD_OUT_CSV` to generate the evaluation report. The CSV requires `observation_id,status`, with `species_id` for known-species accuracy or optional unknown cluster purity and `cohort` for groups such as clean or noise-added clips. Build the model reference catalogue separately and keep repeated recordings, image bursts, and linked observations together during splitting. Exclude entire species from the reference catalogue for the held-out novelty cohort. Evaluation excludes mock, missing, and unavailable predictions and reports coverage.
