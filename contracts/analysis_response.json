@@ -20,6 +20,20 @@
           "minimum": 0,
           "title": "Score",
           "type": "number"
+        },
+        "scientific_name": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scientific Name"
         }
       },
       "required": [
@@ -237,6 +251,34 @@
           ],
           "default": null,
           "title": "Prototype Distance"
+        },
+        "taxonomy_model": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Taxonomy Model"
+        },
+        "unfamiliar_score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unfamiliar Score"
         },
         "source": {
           "anyOf": [

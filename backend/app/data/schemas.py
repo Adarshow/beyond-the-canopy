@@ -49,6 +49,7 @@ class Candidate(BaseModel):
     species_id: Identifier
     species_name: Identifier
     score: Score
+    scientific_name: Identifier | None = None
 
 
 class Evidence(BaseModel):
@@ -60,6 +61,8 @@ class Evidence(BaseModel):
     biological_score: Score
     noise_score: Score
     prototype_distance: float | None = Field(default=None, ge=0, le=2)
+    taxonomy_model: Identifier | None = None
+    unfamiliar_score: Score | None = None
     candidates: list[Candidate] = Field(default_factory=list)
     embedding_id: Identifier | None = None
     embedding: list[float] | None = Field(default=None, min_length=1, max_length=16384)
@@ -98,6 +101,8 @@ class ModalityView(BaseModel):
     biological_score: Score | None = None
     noise_score: Score | None = None
     prototype_distance: float | None = None
+    taxonomy_model: Identifier | None = None
+    unfamiliar_score: Score | None = None
     source: Literal["real", "mock"] | None = None
     status: Status | None = None
     species: Candidate | None = None

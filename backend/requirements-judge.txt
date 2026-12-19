@@ -1,0 +1,6 @@
+-r requirements.txt
+-r requirements-vision.txt
+onnxruntime>=1.26,<1.27
+torch>=2.6,<2.17
+ai-edge-litert==2.5.0
+backports.strenum==1.2.8
