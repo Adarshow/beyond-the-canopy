@@ -1,0 +1,152 @@
+import argparse
+import json
+import statistics
+from collections import Counter, defaultdict
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+from sklearn.metrics import accuracy_score, f1_score, precision_recall_fscore_support, silhouette_score
+
+from app.data import repository as data
+from app.data.importer import csv_rows
+from app.data.schemas import Evidence
+from app.intelligence.clustering import list_clusters
+from app.main import app
+
+LABELS = {"known", "novel_candidate", "noise", "ambiguous"}
+
+
+def binary_metrics(truth, predictions, positive):
+    y_true = [label == positive for label in truth]
+    y_pred = [label == positive for label in predictions]
+    if not any(y_true):
+        return None
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        y_true, y_pred, average="binary", zero_division=0
+    )
+    return {"precision": precision, "recall": recall, "f1": f1, "support": sum(y_true)}
+
+
+def evaluate(truth, results, clusters, embeddings):
+    samples, missing = [], []
+    for key, expected in truth.items():
+        result = results.get(key)
+        if result is None or result.inference_source != "real":
+            missing.append(key)
+        else:
+            samples.append((expected, result))
+    if not samples:
+        return {"status": "unavailable", "sample_count": 0, "excluded_observation_ids": missing}
+    expected_status = [expected["status"] for expected, _ in samples]
+    predictions = [result.status for _, result in samples]
+    known = [
+        (expected["species_id"], result.species.species_id if result.species else "")
+        for expected, result in samples if expected["status"] == "known"
+    ]
+    multimodal = [
+        (expected, result) for expected, result in samples
+        if result.fusion.scope == "target" and all(view.available for view in result.modalities.values())
+    ]
+    comparison = None
+    if multimodal:
+        expected = [row["status"] for row, _ in multimodal]
+        comparison = {
+            name: accuracy_score(expected, values)
+            for name, values in {
+                "fusion": [result.status for _, result in multimodal],
+                "audio": [result.modalities["audio"].status for _, result in multimodal],
+                "image": [result.modalities["image"].status for _, result in multimodal],
+            }.items()
+        }
+        comparison["sample_count"] = len(multimodal)
+    if known:
+        species_truth, species_predicted = zip(*known)
+        known_metrics = {
+            "accuracy": accuracy_score(species_truth, species_predicted),
+            "macro_f1": f1_score(species_truth, species_predicted, labels=sorted(set(species_truth)), average="macro", zero_division=0),
+            "support": len(known),
+        }
+    else:
+        known_metrics = None
+    usable = {result.observation_id for _, result in samples}
+    spaces = defaultdict(list)
+    purity_correct = purity_total = 0
+    for cluster in clusters:
+        if cluster["inference_source"] != "real":
+            continue
+        counts = Counter()
+        for member in cluster["members"]:
+            key = member["observation_id"]
+            if key not in usable or truth[key]["status"] != "novel_candidate":
+                continue
+            if truth[key].get("species_id"):
+                counts[truth[key]["species_id"]] += 1
+            if vector := embeddings.get((key, cluster["modality"])):
+                spaces[cluster["projection_id"]].append((cluster["cluster_id"], vector))
+        if counts:
+            purity_correct += max(counts.values())
+            purity_total += counts.total()
+    silhouettes = {}
+    for projection, points in spaces.items():
+        labels, vectors = zip(*points)
+        if 1 < len(set(labels)) < len(labels):
+            silhouettes[projection] = silhouette_score(np.asarray(vectors), labels, metric="cosine")
+    return {
+        "status": "completed", "sample_count": len(samples), "excluded_observation_ids": missing,
+        "classification_accuracy": accuracy_score(expected_status, predictions),
+        "known_species": known_metrics,
+        "unknown_detection": binary_metrics(expected_status, predictions, "novel_candidate"),
+        "noise_detection": binary_metrics(expected_status, predictions, "noise"),
+        "multimodal_status_accuracy": comparison,
+        "cluster_purity": purity_correct / purity_total if purity_total else None,
+        "cluster_purity_sample_count": purity_total,
+        "silhouette_by_projection": silhouettes,
+        "median_inference_ms": statistics.median(result.inference_ms for _, result in samples),
+        "cohort_status_accuracy": {
+            cohort: accuracy_score(
+                [expected["status"] for expected, _ in samples if expected.get("cohort") == cohort],
+                [result.status for expected, result in samples if expected.get("cohort") == cohort],
+            )
+            for cohort in sorted({expected["cohort"] for expected, _ in samples if expected.get("cohort")})
+        },
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Evaluate stored real results on an explicit held-out manifest.")
+    parser.add_argument("manifest", type=Path)
+    args = parser.parse_args()
+    truth = {}
+    for line, row in csv_rows(args.manifest):
+        key = row.get("observation_id")
+        if not key or key in truth or row.get("status") not in LABELS:
+            parser.error(f"Invalid or duplicate labelled observation at line {line}.")
+        if row["status"] == "known" and not row.get("species_id"):
+            parser.error(f"Known observations require a species_id at line {line}.")
+        truth[key] = row
+    if not truth:
+        parser.error("The evaluation manifest is empty.")
+    started = perf_counter()
+    state = app.state
+    state.repository.initialize()
+    with state.repository.session() as connection:
+        results = {result.observation_id: result for result in data.analyses(connection)}
+        clusters = list_clusters(connection)
+        embeddings = {
+            (row["observation_id"], row["modality"]): Evidence.model_validate_json(row["evidence"]).embedding
+            for row in connection.execute("SELECT * FROM embeddings")
+        }
+    report = evaluate(truth, results, clusters, embeddings)
+    report["evaluation_ms"] = (perf_counter() - started) * 1000
+    output = state.artifacts / "evaluation.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_suffix(".tmp")
+    temporary.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    temporary.replace(output)
+    print(json.dumps(report, indent=2))
+    return int(report["status"] != "completed")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

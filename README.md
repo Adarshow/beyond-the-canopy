@@ -1,6 +1,6 @@
 # Ooty
 
-Starter structure for an observation analysis project.
+Biodiversity observation analysis and discovery for Beyond the Canopy.
 
 ## Project layout
 
@@ -18,7 +18,18 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `/docs`.
+The API is available at `http://127.0.0.1:8000`. Open `/docs` for interactive requests or see the [API contract](contracts/api-contract.md) for the importer, inference adapter, and evaluation workflow.
+
+Place organiser media and annotation CSVs under `datasets/`. Run `POST /api/dataset/import` to register them and `python -m scripts.analyze_dataset` from `backend/` to analyse imported records with the Developer 1 models. The database and generated media are stored under `artifacts/`.
+
+For a local workflow demonstration, set `$env:OOTY_ALLOW_MOCK = "1"` before starting Uvicorn. In `POST /api/observations/analyze`, upload valid audio or image media and select an explicit `mock_case`. Rebuild clusters after importing or analysing a batch. Baseline decision thresholds are configurable using `OOTY_THRESHOLDS` and require calibration on held-out organiser data.
+
+Run the backend tests from `backend/`.
+
+```powershell
+python -m pip install pytest httpx jsonschema
+python -m pytest -q
+```
 
 ## Frontend
 

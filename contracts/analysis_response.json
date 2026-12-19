@@ -1,7 +1,561 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Candidate": {
+      "properties": {
+        "species_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Species Id",
+          "type": "string"
+        },
+        "species_name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Species Name",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "species_id",
+        "species_name",
+        "score"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "Ecology": {
+      "properties": {
+        "habitat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Habitat"
+        },
+        "support": {
+          "default": "insufficient_data",
+          "enum": [
+            "supported",
+            "unusual",
+            "insufficient_data"
+          ],
+          "title": "Support",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "reference_count": {
+          "default": 0,
+          "title": "Reference Count",
+          "type": "integer"
+        }
+      },
+      "title": "Ecology",
+      "type": "object"
+    },
+    "Fusion": {
+      "properties": {
+        "fusion_score": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Fusion Score",
+          "type": "number"
+        },
+        "audio_weight": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audio Weight",
+          "type": "number"
+        },
+        "image_weight": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Image Weight",
+          "type": "number"
+        },
+        "agreement": {
+          "enum": [
+            "unavailable",
+            "single_modality",
+            "supported",
+            "conflicting",
+            "event_level",
+            "inconclusive"
+          ],
+          "title": "Agreement",
+          "type": "string"
+        },
+        "conflicting_evidence": {
+          "default": false,
+          "title": "Conflicting Evidence",
+          "type": "boolean"
+        },
+        "biological_agreement": {
+          "default": false,
+          "title": "Biological Agreement",
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "event",
+            "target"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agreement",
+        "scope"
+      ],
+      "title": "Fusion",
+      "type": "object"
+    },
+    "Investigation": {
+      "properties": {
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "priority": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "review"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "priority",
+        "reason"
+      ],
+      "title": "Investigation",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "ModalityView": {
+      "properties": {
+        "available": {
+          "default": false,
+          "title": "Available",
+          "type": "boolean"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quality"
+        },
+        "biological_score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Biological Score"
+        },
+        "noise_score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Noise Score"
+        },
+        "prototype_distance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prototype Distance"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "real",
+                "mock"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "known",
+                "novel_candidate",
+                "noise",
+                "ambiguous"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "species": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Candidate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "title": "Candidates",
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "detections": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Detections",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "assets": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Assets",
+          "type": "object"
+        },
+        "media_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Url"
+        },
+        "spectrogram_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spectrogram Url"
+        }
+      },
+      "title": "ModalityView",
+      "type": "object"
+    },
+    "Scores": {
+      "properties": {
+        "known_match": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Known Match",
+          "type": "number"
+        },
+        "novelty": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Novelty",
+          "type": "number"
+        },
+        "biological": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Biological",
+          "type": "number"
+        },
+        "noise": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Noise",
+          "type": "number"
+        },
+        "quality": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Quality",
+          "type": "number"
+        },
+        "candidate_margin": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Candidate Margin",
+          "type": "number"
+        },
+        "prototype_distance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prototype Distance"
+        }
+      },
+      "required": [
+        "known_match",
+        "novelty",
+        "biological",
+        "noise",
+        "quality",
+        "candidate_margin"
+      ],
+      "title": "Scores",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "observation_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Observation Id",
+      "type": "string"
+    },
+    "event_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Event Id"
+    },
+    "status": {
+      "enum": [
+        "known",
+        "novel_candidate",
+        "noise",
+        "ambiguous"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "species": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Candidate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "identified_species": {
+      "items": {
+        "$ref": "#/$defs/Candidate"
+      },
+      "title": "Identified Species",
+      "type": "array"
+    },
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/Candidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "scores": {
+      "$ref": "#/$defs/Scores"
+    },
+    "fusion": {
+      "$ref": "#/$defs/Fusion"
+    },
+    "modalities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ModalityView"
+      },
+      "propertyNames": {
+        "enum": [
+          "audio",
+          "image"
+        ]
+      },
+      "title": "Modalities",
+      "type": "object"
+    },
+    "ecology": {
+      "$ref": "#/$defs/Ecology"
+    },
+    "cluster_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cluster Id"
+    },
+    "cluster_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Cluster Ids",
+      "type": "array"
+    },
+    "investigation": {
+      "$ref": "#/$defs/Investigation"
+    },
+    "explanations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Explanations",
+      "type": "array"
+    },
+    "model_version": {
+      "title": "Model Version",
+      "type": "string"
+    },
+    "inference_source": {
+      "enum": [
+        "real",
+        "mock",
+        "mixed",
+        "unavailable"
+      ],
+      "title": "Inference Source",
+      "type": "string"
+    },
+    "inference_ms": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Inference Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "observation_id",
+    "event_id",
+    "status",
+    "species",
+    "candidates",
+    "scores",
+    "fusion",
+    "modalities",
+    "ecology",
+    "investigation",
+    "explanations",
+    "model_version",
+    "inference_source"
+  ],
   "title": "AnalysisResponse",
-  "type": "object",
-  "properties": {},
-  "additionalProperties": true
+  "type": "object"
 }
