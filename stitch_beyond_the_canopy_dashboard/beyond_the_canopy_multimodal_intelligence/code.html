@@ -1,0 +1,375 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beyond the Canopy — Multimodal Intelligence</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-charcoal': '#101713',
+        'forest-green': '#173B2B',
+        'muted-emerald': '#43B581',
+        'surface': '#101713',
+        'surface-container-low': '#141D18',
+        'surface-container': '#18231D',
+        'surface-container-high': '#1E2C24',
+        'surface-forest': '#173B2B',
+        'on-surface': '#EBF3EB',
+        'on-surface-variant': '#A1AEA4',
+        'outline': '#28332C',
+        'outline-variant': '#1E2A23',
+        'primary': '#43B581',
+        'on-primary': '#061E13',
+        'primary-container': '#173B2B',
+        'on-primary-container': '#89F8BF',
+        'secondary': '#2A4E3D',
+        'on-secondary': '#D2FAE2',
+        'lime-highlight': '#A3E635',
+        'on-lime-highlight': '#121F00',
+        'warning': '#EE9800',
+        'on-warning': '#2A1700',
+        'error': '#FF5451',
+        'on-error': '#410004',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Schibsted Grotesk"', 'sans-serif'],
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="flex min-h-[1024px] w-full bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Consistent Left Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex flex-col justify-between w-64 shrink-0 bg-surface-container-low border-r border-outline min-h-[1024px] transition-colors duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl p-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <a href="../overview/BiodiversityDashboard.html" class="flex items-center gap-gutter-md min-w-0">
+            <div class="w-9 h-9 rounded bg-surface-forest border border-primary/30 flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M19 4C11.5 4 6.5 8.5 5 16.5C8.5 16.5 13 15 16.5 11.5C18.5 9.5 19.5 6.8 19 4Z" stroke="#43B581" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M5 19L12.5 11.5" stroke="#43B581" stroke-width="1.5" stroke-linecap="round"></path>
+                <circle cx="14.5" cy="9.5" r="1.6" fill="#A3E635"></circle>
+                <circle cx="9.5" cy="14.5" r="1.2" fill="#43B581"></circle>
+              </svg>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span data-design-text-token="label-md" class="font-headline text-label-md text-on-surface tracking-wide uppercase">Beyond the Canopy</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ecological AI</span>
+            </div>
+          </a>
+          <button id="collapse-sidebar-btn" type="button" aria-label="Collapse sidebar" class="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">dock_to_left</span>
+          </button>
+        </div>
+
+        <nav aria-label="Primary Navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../overview/BiodiversityDashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Overview</span>
+          </a>
+          <a href="../species-recognition/SpeciesRecognition.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">biotech</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Species Recognition</span>
+          </a>
+          <a href="../acoustic-intelligence/AcousticIntelligence.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">graphic_eq</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Acoustic Intelligence</span>
+          </a>
+          <a href="../camera-trap-analysis/CameraTrapAnalysis.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">photo_camera</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Camera Trap Analysis</span>
+          </a>
+          <a href="../unknown-species-discovery/UnknownSpeciesDiscovery.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">travel_explore</span>
+              <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Unknown Species Discovery</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="sidebar-label font-mono text-mono-sm px-gutter-xs rounded-full bg-surface-container-high text-lime-highlight tabular-nums">34</span>
+          </a>
+          <a href="../multimodal-intelligence/MultimodalIntelligence.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-surface-forest text-on-primary-container border border-primary/25 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm text-primary shrink-0" aria-hidden="true">hub</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Multimodal Intelligence</span>
+          </a>
+          <a href="../ecological-intelligence/EcologicalIntelligence.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">forest</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Ecological Intelligence</span>
+          </a>
+          <a href="../data-explorer/DataExplorer.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">dataset</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Data Explorer</span>
+          </a>
+          <a href="../reports-insights/ReportsInsights.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">lab_profile</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Reports &amp; Insights</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md">
+        <a href="../settings/Settings.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Settings</span>
+        </a>
+        <div class="sidebar-label px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant">
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Discover the Unknown. Understand the Wild.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline px-gutter-lg lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container border border-outline text-on-surface">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">menu</span>
+          </button>
+          <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Dashboard</span>
+            <span class="text-on-surface-variant" aria-hidden="true">/</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Multimodal Intelligence</span>
+          </nav>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <div class="relative hidden sm:block">
+            <span class="material-symbols-outlined text-headline-sm text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search multimodal cases..." aria-label="Search multimodal cases" class="w-56 xl:w-64 pl-9 pr-3 py-1.5 rounded bg-surface-container border border-outline text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+          </div>
+          <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-1.5 rounded bg-surface-container border border-outline text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm text-primary" aria-hidden="true">database</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Western Ghats Biodiversity Dataset</span>
+            <span class="material-symbols-outlined text-headline-sm text-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="hidden xl:inline-flex items-center gap-gutter-sm px-gutter-md py-1.5 rounded-full bg-surface-container border border-outline">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="AI Systems Operational" class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">AI Systems Operational</span>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container border border-outline text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">notifications</span>
+            <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-lime-highlight" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="flex items-center gap-gutter-sm pl-gutter-xs pr-gutter-sm py-1 rounded bg-surface-container border border-outline hover:bg-surface-container-high transition-colors duration-state-change">
+            <img src="images/image_1.png" alt="Dr. Meera Nair" class="w-7 h-7 rounded-full object-cover">
+            <span data-design-text-token="label-md" class="hidden md:inline font-label text-label-md text-on-surface">Dr. Meera Nair</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-xl max-w-[1600px] w-full mx-auto">
+
+        <!-- Page Header -->
+        <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs max-w-2xl">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Multimodal Intelligence</h1>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-warning text-on-warning">Conflict Detected · MM-021</span>
+            </div>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant text-pretty">Fuse bioacoustic, camera-trap, and ecological metadata to resolve cross-modal disagreements and surface explainable confidence.</p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label hover:opacity-90 transition-opacity duration-state-change self-start lg:self-auto">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">hub</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Run Cross-Modal Fusion</span>
+          </button>
+        </section>
+
+        <!-- 3-Column Evidence Comparison -->
+        <section aria-label="Multimodal Evidence" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <!-- Audio Evidence -->
+          <article class="h-full bg-surface-container border border-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">1. Audio Evidence</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">68.4% conf</span>
+              </header>
+              <img src="images/image_2.png" alt="Audio Spectrogram Evidence" class="w-full h-40 object-cover rounded border border-outline">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Avian Alarm Call</span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">High-frequency 4.1–5.9 kHz staccato call detected 1.2s prior to camera trigger.</p>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Sensor: WG-AUD-19</span>
+          </article>
+
+          <!-- Visual Evidence -->
+          <article class="h-full bg-surface-container border border-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">2. Visual Evidence</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">74.2% conf</span>
+              </header>
+              <img src="images/image_3.png" alt="Visual Camera Trap Evidence" class="w-full h-40 object-cover rounded border border-outline">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Nilgiri Langur</span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Canopy primate silhouette partially occluded by shola mist.</p>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Sensor: WG-CAM-19</span>
+          </article>
+
+          <!-- Ecological Metadata -->
+          <article class="h-full bg-surface-container border border-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">3. Ecological Metadata</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Prior: 0.62</span>
+              </header>
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-sm">
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-on-surface-variant">Elevation</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">1,480 m</span>
+                </div>
+                <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-sm">
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-on-surface-variant">Time</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">05:42 UTC</span>
+                </div>
+                <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-sm">
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-on-surface-variant">Habitat</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Shola Edge</span>
+                </div>
+                <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-sm">
+                  <span data-design-text-token="label-sm" class="block font-label text-label-sm text-on-surface-variant">Humidity</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">88% RH</span>
+                </div>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Both avian alarm callers and Nilgiri Langurs co-occur in this elevation band at dawn.</p>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Grid: WG-SHOLA-08</span>
+          </article>
+        </section>
+
+        <!-- Combined Confidence & Explainable AI Results -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
+          <article class="xl:col-span-6 bg-surface-container border border-outline rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Combined Confidence Analysis</h2>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-error tabular-nums">Fused: 58.9%</span>
+            </header>
+            <div class="flex flex-col gap-gutter-md bg-surface-container-low border border-outline rounded p-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex justify-between"><span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Audio-Only Confidence (Avian)</span><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">68.4%</span></div>
+                <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 68.4%;"></div></div>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex justify-between"><span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Visual-Only Confidence (Primate)</span><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">74.2%</span></div>
+                <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 74.2%;"></div></div>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex justify-between"><span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Fused Multimodal Confidence (Conflict Penalty)</span><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-error tabular-nums">58.9%</span></div>
+                <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-error rounded-full" style="width: 58.9%;"></div></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="xl:col-span-6 bg-surface-container border border-warning/35 rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Explainable AI Conflict Resolution</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">The cross-modal fusion layer detected a taxonomic mismatch: the acoustic signature lacks primate vocal harmonic structure, while the visual frame shows a clear arboreal primate silhouette. Likely cause: concurrent bird alarm call triggered by primate movement.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline-variant">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-warning">Human verification required before logging</span>
+              <button type="button" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary text-label-md font-label hover:opacity-90">Split Into Dual Observations</button>
+            </div>
+          </article>
+        </section>
+
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var sidebar = document.getElementById('sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+      var mobileBtn = document.getElementById('mobile-menu-btn');
+      var collapsed = false;
+      if (collapseBtn && sidebar) {
+        collapseBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          var labels = sidebar.querySelectorAll('.sidebar-label');
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-20', collapsed);
+          labels.forEach(function (el) { el.classList.toggle('hidden', collapsed); });
+        });
+      }
+      if (mobileBtn && sidebar) {
+        mobileBtn.addEventListener('click', function () {
+          sidebar.classList.toggle('hidden');
+          sidebar.classList.toggle('fixed');
+          sidebar.classList.toggle('inset-y-0');
+          sidebar.classList.toggle('left-0');
+          sidebar.classList.toggle('z-40');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
