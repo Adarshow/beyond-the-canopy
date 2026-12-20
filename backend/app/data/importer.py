@@ -8,12 +8,30 @@ from PIL import Image
 from pydantic import ValidationError
 
 from app.data import repository as data
-from app.data.audio_io import open_audio
+from app.data.audio_io import MP3_SUFFIXES, open_audio, sniff_audio_suffix
 from app.data.schemas import ImportRequest, Observation, Species
 
 EXTENSIONS = {
-    "audio": {".wav", ".flac", ".ogg", ".mp3", ".aif", ".aiff"},
+    "audio": {".wav", ".flac", ".ogg", ".mp3", ".mpga", ".mp2", ".mpeg", ".aif", ".aiff"},
     "image": {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp"},
+}
+CONTENT_SUFFIXES = {
+    "audio/wav": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/wave": ".wav",
+    "audio/flac": ".flac",
+    "audio/ogg": ".ogg",
+    "audio/mpeg": ".mp3",
+    "audio/mp3": ".mp3",
+    "audio/x-mpeg": ".mp3",
+    "audio/mpeg3": ".mp3",
+    "audio/aiff": ".aiff",
+    "audio/x-aiff": ".aiff",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/tiff": ".tif",
+    "image/bmp": ".bmp",
 }
 PATH_COLUMNS = ("file_path", "filename", "file", "path", "media_path")
 
@@ -30,6 +48,18 @@ def media_type(path: Path) -> str | None:
     return next((kind for kind, extensions in EXTENSIONS.items() if suffix in extensions), None)
 
 
+def upload_suffix(filename: str | None, header: bytes, content_type: str | None, modality: str) -> str | None:
+    suffix = Path(filename or "").suffix.lower()
+    if suffix in EXTENSIONS[modality]:
+        return ".mp3" if suffix in MP3_SUFFIXES else suffix
+    sniffed = sniff_audio_suffix(header, content_type) if modality == "audio" else None
+    if sniffed in EXTENSIONS[modality]:
+        return sniffed
+    mime = (content_type or "").split(";")[0].strip().lower()
+    mapped = CONTENT_SUFFIXES.get(mime)
+    return mapped if mapped in EXTENSIONS[modality] else None
+
+
 def verify_media(path: Path, modality: str) -> None:
     if media_type(path) != modality:
         raise ValueError(f"Expected a supported {modality} file.")
@@ -38,11 +68,14 @@ def verify_media(path: Path, modality: str) -> None:
             image.load()
     else:
         with open_audio(path) as clip:
-            if not len(clip) or not len(clip.read(1)):
+            frames = 0
+            while True:
+                block = clip.read(65536)
+                if not len(block):
+                    break
+                frames += len(block)
+            if not frames:
                 raise ValueError("Audio file is empty.")
-            clip.seek(len(clip) - 1)
-            if not len(clip.read(1)):
-                raise ValueError("Audio file ends before its advertised duration.")
 
 
 def csv_rows(path: Path):

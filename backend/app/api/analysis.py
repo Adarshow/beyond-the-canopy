@@ -11,7 +11,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.config import MAX_UPLOAD_BYTES
 from app.data import repository as data
-from app.data.importer import EXTENSIONS, verify_media
+from app.data.importer import upload_suffix, verify_media
 from app.data.schemas import AnalysisResponse, Identifier, Metadata, Observation
 from app.services.analysis_service import analyze_observation
 
@@ -20,8 +20,10 @@ MockCase = Literal["known", "novel", "noise", "ambiguous", "conflict"]
 
 
 def store_upload(upload: UploadFile, directory: Path, modality: str) -> Path:
-    suffix = Path(upload.filename or "").suffix.lower()
-    if suffix not in EXTENSIONS[modality]:
+    header = upload.file.read(64 * 1024)
+    upload.file.seek(0)
+    suffix = upload_suffix(upload.filename, header, upload.content_type, modality)
+    if suffix is None:
         raise HTTPException(422, f"Unsupported {modality} file extension.")
     path = directory / f"{modality}{suffix}"
     size = 0
