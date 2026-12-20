@@ -1,8 +1,8 @@
-import { useCallback } from "react";
-import type { MockCase } from "../types/api";
-import { useLocalState } from "./useLocalState";
-
-export type ReviewDecision = "verified" | "flagged" | "count_confirmed" | "split";
+import { useEffect, useState } from "react";
+import { api, clearApiCache } from "../services/api";
+import type { ReviewDecision } from "../types/api";
+import { useAsync } from "./useAsync";
+export type { ReviewDecision } from "../types/api";
 
 export const reviewLabel: Record<ReviewDecision, string> = {
   verified: "Verified",
@@ -11,33 +11,37 @@ export const reviewLabel: Record<ReviewDecision, string> = {
   split: "Split for Dual Review",
 };
 
-/** Researcher sign-off has no backend endpoint yet, so decisions are kept in this browser only. */
-export function useReviewState(): [Record<string, ReviewDecision>, (observationId: string, decision: ReviewDecision | null) => void] {
-  const [decisions, setDecisions] = useLocalState<Record<string, ReviewDecision>>("btc.reviewDecisions", {});
-  const decide = useCallback(
-    (observationId: string, decision: ReviewDecision | null) => {
-      const next = { ...decisions };
-      if (decision) next[observationId] = decision;
-      else delete next[observationId];
-      setDecisions(next);
-    },
-    [decisions, setDecisions],
-  );
-  return [decisions, decide];
+function useReviews() {
+  const state = useAsync(api.reviews);
+  const [error, setError] = useState("");
+  const reload = state.reload;
+  useEffect(() => {
+    window.addEventListener("btc:reviews", reload);
+    return () => window.removeEventListener("btc:reviews", reload);
+  }, [reload]);
+
+  async function save(request: Promise<unknown>) {
+    try {
+      await request;
+      setError("");
+      clearApiCache();
+      window.dispatchEvent(new Event("btc:reviews"));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Review could not be saved.");
+    }
+  }
+  return { data: state.status === "ready" ? state.value : undefined, save, error: error || (state.status === "error" ? state.error.message : "") };
 }
 
-/** Cluster IDs handed to taxonomists; kept in this browser only, like review decisions. */
-export function useTaxonomistQueue(): [string[], (clusterId: string) => void] {
-  const [queue, setQueue] = useLocalState<string[]>("btc.taxonomistQueue", []);
-  const toggle = useCallback(
-    (clusterId: string) => setQueue(queue.includes(clusterId) ? queue.filter((id) => id !== clusterId) : [...queue, clusterId]),
-    [queue, setQueue],
-  );
-  return [queue, toggle];
+export function useReviewState() {
+  const { data, save, error } = useReviews();
+  const decide = (id: string, decision: ReviewDecision | null) => save(api.review(id, decision));
+  return [data?.observations ?? {}, decide, error] as const;
 }
 
-export type InferenceMode = "real" | MockCase;
-
-export function useInferenceMode() {
-  return useLocalState<InferenceMode>("btc.inferenceMode", "real");
+export function useTaxonomistQueue() {
+  const { data, save, error } = useReviews();
+  const queue = data?.clusters ?? [];
+  const toggle = (id: string) => save(api.assign(id, !queue.includes(id)));
+  return [queue, toggle, error] as const;
 }

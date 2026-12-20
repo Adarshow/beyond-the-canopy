@@ -1,6 +1,5 @@
 import { formatAgo, formatCoordinates, formatCount, formatShortDate, formatSignedPercent, percentOf, shortId } from "../lib/format";
-import { overviewMock } from "../mocks/overview";
-import type { DashboardResponse, InferenceSource, InvestigationEntry, Observation, ObservationDetail } from "../types/api";
+import type { InvestigationEntry, Observation, ObservationDetail } from "../types/api";
 import type {
   ActivityEvent,
   DataSourceInfo,
@@ -13,7 +12,8 @@ import type {
   SourceKind,
   TrendPoint,
 } from "../types/overview";
-import { api, ApiError, resolveMediaUrl } from "./api";
+import { liveSource } from "./sourceInfo";
+import { api, resolveMediaUrl } from "./api";
 
 export interface OverviewResult {
   data: OverviewData;
@@ -33,20 +33,6 @@ export function projectToMap(latitude: number, longitude: number): { x: number; 
   return x >= 0 && x <= 800 && y >= 0 && y <= 440 ? { x, y } : null;
 }
 
-function demo(detail: string): OverviewResult {
-  return { data: overviewMock, source: { mode: "demo", label: "Demo Data · Illustrative", detail } };
-}
-
-function liveSource(sources: DashboardResponse["inference_sources"]): DataSourceInfo {
-  const used = (Object.keys(sources) as InferenceSource[]).filter((key) => (sources[key] ?? 0) > 0);
-  if (used.length === 1 && used[0] === "mock") {
-    return { mode: "live", label: "Live API · Mock Inference", detail: "Analyses were produced by synthetic mock fixtures, not trained models." };
-  }
-  if (used.length === 1 && used[0] === "real") {
-    return { mode: "live", label: "Live Data", detail: "All analyses come from the real inference pipelines." };
-  }
-  return { mode: "live", label: "Live Data · Mixed Inference", detail: `Inference sources: ${used.map((key) => `${key} ${sources[key]}`).join(", ") || "none yet"}.` };
-}
 
 function dateKey(time: number): string {
   return new Date(time).toISOString().slice(0, 10);
@@ -122,17 +108,7 @@ function markerKind(status: Observation["analysis_status"]): MapMarker["kind"] |
 }
 
 export async function loadOverview(): Promise<OverviewResult> {
-  let dashboard: DashboardResponse;
-  let queue: InvestigationEntry[];
-  let observations: Observation[];
-  try {
-    [dashboard, queue, observations] = await Promise.all([api.dashboard(), api.investigations(), api.observations()]);
-  } catch (error) {
-    return demo(error instanceof ApiError ? `${error.message} Showing illustrative demo data.` : "Showing illustrative demo data.");
-  }
-  if (dashboard.total_observations === 0) {
-    return demo("The API is online but no observations have been imported yet. Showing illustrative demo data.");
-  }
+  const [dashboard, queue, observations] = await Promise.all([api.dashboard(), api.investigations(), api.observations()]);
 
   const byId = new Map(observations.map((item) => [item.id, item]));
   const timeOf = (item: Observation) => Date.parse(item.timestamp ?? item.created_at) || 0;
@@ -169,7 +145,7 @@ export async function loadOverview(): Promise<OverviewResult> {
     { id: "image", title: "Camera-trap images ingested", meta: `${formatCount(dashboard.modality_availability.image)} frames`, status: "completed" },
     {
       id: "analysis",
-      title: analysed < dashboard.total_observations ? "Inference in progress" : "Inference completed",
+      title: analysed < dashboard.total_observations ? "Awaiting analysis" : "Inference completed",
       meta: `${formatCount(analysed)} of ${formatCount(dashboard.total_observations)} observations analysed`,
       status: analysed < dashboard.total_observations ? "running" : "completed",
     },
@@ -248,7 +224,7 @@ export async function loadOverview(): Promise<OverviewResult> {
         };
       }),
     },
-    activity,
+    activity: dashboard.total_observations ? activity : [],
     activitySummary: `${formatCount(analysed)}/${formatCount(dashboard.total_observations)} analysed`,
     recentObservations: recent.map((item, index) => {
       const detail = details[index];

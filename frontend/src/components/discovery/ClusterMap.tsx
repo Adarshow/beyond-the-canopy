@@ -25,44 +25,6 @@ function Frame({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function DemoClusterMap() {
-  return (
-    <Frame label="UMAP embedding scatter plot showing known taxa clusters and unfamiliar outlier clusters">
-      <circle cx="150" cy="110" r="52" fill="#43B581" fillOpacity="0.08" stroke="#43B581" strokeOpacity="0.3" />
-      <g fill="#43B581" fillOpacity="0.75">
-        {[[135, 98], [155, 106], [144, 124], [168, 116], [128, 114], [160, 92]].map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" />
-        ))}
-      </g>
-      <text x="115" y="176" fill="#A1AEA4" fontFamily={MONO} fontSize="10">
-        Avian Known Manifold
-      </text>
-      <circle cx="310" cy="200" r="58" fill="#43B581" fillOpacity="0.08" stroke="#43B581" strokeOpacity="0.3" />
-      <g fill="#43B581" fillOpacity="0.75">
-        {[[290, 190], [318, 202], [305, 218], [332, 188], [282, 208], [326, 214]].map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" />
-        ))}
-      </g>
-      <text x="262" y="274" fill="#A1AEA4" fontFamily={MONO} fontSize="10">
-        Mammalian Known Manifold
-      </text>
-      <circle cx="495" cy="86" r="34" fill="#A3E635" fillOpacity="0.12" stroke="#A3E635" strokeWidth="1.5" strokeDasharray="4 3" />
-      <circle cx="488" cy="82" r="5" fill="#A3E635" />
-      <circle cx="502" cy="92" r="5" fill="#A3E635" />
-      <circle cx="496" cy="74" r="4.5" fill="#A3E635" />
-      <text x="452" y="42" fill="#A3E635" fontFamily={MONO} fontSize="11">
-        AC-007 (Novelty 0.87)
-      </text>
-      <circle cx="515" cy="215" r="28" fill="#EE9800" fillOpacity="0.12" stroke="#EE9800" strokeWidth="1.5" strokeDasharray="4 3" />
-      <circle cx="512" cy="212" r="5" fill="#EE9800" />
-      <circle cx="522" cy="220" r="4.5" fill="#EE9800" />
-      <text x="470" y="256" fill="#EE9800" fontFamily={MONO} fontSize="11">
-        VC-014 (Novelty 0.74)
-      </text>
-    </Frame>
-  );
-}
-
 interface LiveClusterMapProps {
   clusters: Cluster[];
   outliers: ClusterOutlier[];

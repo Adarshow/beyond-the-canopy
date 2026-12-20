@@ -33,7 +33,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function DrawerBody({ detail }: { detail: ObservationDetail }) {
-  const [decisions, decide] = useReviewState();
+  const [decisions, decide, reviewError] = useReviewState();
   const analysis = detail.analysis;
   const headline = analysis ? describeAnalysis(analysis) : null;
   const image = analysis?.modalities.image;
@@ -44,7 +44,8 @@ function DrawerBody({ detail }: { detail: ObservationDetail }) {
   const decision = decisions[detail.id];
   const meta: [string, string][] = [
     ["Site", detail.site_id ?? "—"],
-    ["Recorded", formatAgo(detail.timestamp ?? detail.created_at)],
+    ["Recorded", detail.timestamp ? formatAgo(detail.timestamp) : "Unknown"],
+    ["Added", formatAgo(detail.created_at)],
     ["Coordinates", detail.latitude != null && detail.longitude != null ? formatCoordinates(detail.latitude, detail.longitude) : "—"],
     ["Habitat", detail.habitat ?? "—"],
     ["Elevation", detail.elevation != null ? `${Math.round(detail.elevation)} m` : "—"],
@@ -53,6 +54,7 @@ function DrawerBody({ detail }: { detail: ObservationDetail }) {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
+      {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       {(imageUrl || spectrogramUrl || audioUrl) && (
         <div className="flex flex-col gap-gutter-sm">
           {imageUrl && <img src={imageUrl} alt={`Media for observation ${shortId(detail.id)}`} className="w-full max-h-72 object-contain rounded border border-outline bg-surface-container-low" />}
@@ -162,7 +164,7 @@ function DrawerBody({ detail }: { detail: ObservationDetail }) {
       </Section>
 
       <footer className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline-variant">
-        <span className="font-body text-body-sm text-on-surface-variant">{decision ? `${reviewLabel[decision]} in this browser.` : "Sign-off is stored in this browser."}</span>
+        <span className="font-body text-body-sm text-on-surface-variant">{decision ? `${reviewLabel[decision]} in the catalogue.` : "Sign-off is saved to the catalogue."}</span>
         <div className="flex items-center gap-gutter-sm">
           <Button onClick={() => decide(detail.id, decision === "flagged" ? null : "flagged")} aria-pressed={decision === "flagged"}>
             {decision === "flagged" ? "Unflag" : "Flag for Review"}

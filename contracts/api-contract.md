@@ -10,7 +10,7 @@ The blind evaluation profile can identify species from a published taxonomy with
 | POST | `/api/dataset/import` | JSON with optional dataset-relative `path`, `manifest`, and `taxonomy`. Returns counts and row-level errors. |
 | GET | `/api/observations` | Array of observations. Supports `modality`, `status`, `site_id`, `offset`, and `limit`. |
 | GET | `/api/observations/{id}` | Observation with its analysis and other observation IDs in the same event. |
-| POST | `/api/observations/analyze` | Multipart `audio` and/or `image`, plus optional `metadata` JSON text and `mock_case`. Returns a persisted analysis. |
+| POST | `/api/observations/analyze` | Multipart `audio` and/or `image`, plus optional `metadata` JSON text. Returns a persisted analysis. |
 | POST | `/api/observations/{id}/analyze` | Runs inference on stored media. |
 | POST | `/api/events/{id}/analyze` | JSON containing `audio_id`, `image_id` and optional `same_target`. Both IDs must belong to the event. |
 | GET | `/api/species` | Species catalogue with canonical IDs, names, and aliases. |
@@ -31,10 +31,16 @@ Implement `analyze_audio(file_path: str) -> dict` in `app.ml.audio_pipeline` and
 
 Optional fields include `modality`, `status` (defaults to `processed`), `model_version`, `embedding_space`, `events`, `detections`, `warnings`, and `assets`. To enable clustering, supply a finite embedding as `embedding`, or supply an `embedding_id` whose JSON vector is stored at `artifacts/embeddings/{id}.json`. Set `embedding_space` to an identifier that changes with the encoder or feature representation. Embeddings remain private. Store generated frontend assets under `artifacts/media` and return their paths as `/media/...` URLs. `assets.spectrogram` also appears as `modalities.audio.spectrogram_url`.
 
-To enable local synthetic fixtures, set `OOTY_ALLOW_MOCK=1` before starting the API. Pass `mock_case` explicitly as `known`, `novel`, `noise`, `ambiguous`, or `conflict`. The conflict fixture requires both modalities and `same_target: true`. If a real pipeline is unavailable, the response records the unavailable modality and gives an ambiguous decision when neither modality succeeds.
+The running application accepts real inference only. If a real pipeline is unavailable, the response records the unavailable modality and gives an ambiguous decision when neither modality succeeds.
 
 ## Dataset import and evaluation
 
 The importer scans the configured dataset directory for audio, images, and CSV manifests. Annotate files with columns `observation_id,modality,file_path,species_id,event_id,site_id,timestamp,habitat,latitude,longitude` as available. A manifest's relative media paths resolve from that manifest's directory. Optional `species.csv` columns are `species_id,species_name,scientific_name,aliases`. Separate aliases with `|`. Media with no annotation is imported as unlabelled. The import response reports duplicates, unreadable files, and invalid records.
 
 From `backend/`, run `python -m scripts.analyze_dataset` to analyse imported media and rebuild clusters. Use `--limit` for a representative subset and `--force` to repeat previously successful real analysis. Run `python -m scripts.evaluate PATH_TO_HELD_OUT_CSV` to generate the evaluation report. The CSV requires `observation_id,status`, with `species_id` for known-species accuracy or optional unknown cluster purity and `cohort` for groups such as clean or noise-added clips. Build the model reference catalogue separately and keep repeated recordings, image bursts, and linked observations together during splitting. Exclude entire species from the reference catalogue for the held-out novelty cohort. Evaluation excludes mock, missing, and unavailable predictions and reports coverage.
+
+### Workspace controls
+
+GET /api/settings returns the configured encoders and decision floor. POST /api/settings accepts a numeric known threshold. Updates persist in the workspace database and apply to subsequent inference.
+
+GET /api/reviews lists observation decisions and queued clusters. POST /api/observations/{id}/review accepts a decision (verified, flagged, count_confirmed or split) or null to clear it. POST /api/clusters/{id}/review accepts an assigned boolean.

@@ -6,6 +6,7 @@ from app.data.schemas import AnalysisResponse, Evidence, Observation, Species
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS species (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS observations (
@@ -42,6 +43,11 @@ CREATE TABLE IF NOT EXISTS cluster_members (
     PRIMARY KEY (cluster_id, observation_id)
 );
 CREATE INDEX IF NOT EXISTS cluster_member_observation ON cluster_members(observation_id);
+CREATE TABLE IF NOT EXISTS observation_reviews (
+    observation_id TEXT PRIMARY KEY REFERENCES observations(id) ON DELETE CASCADE,
+    decision TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cluster_reviews (cluster_id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS cluster_outliers (payload TEXT NOT NULL);
 """
 

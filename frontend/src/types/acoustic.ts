@@ -57,7 +57,7 @@ export interface AcousticView {
   bands: WaveBand[];
   initialProgress: number | null;
   audioSrc?: string;
-  spectrogram: { kind: "demo" } | { kind: "live"; src?: string; events: AudioEvent[] };
+  spectrogram: { kind: "live"; src?: string; events: AudioEvent[] };
   spectrogramSubtitle: string;
   novelFilterLabel: string;
   signalsSubtitle: string;

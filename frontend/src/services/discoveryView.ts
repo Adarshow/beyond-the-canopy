@@ -1,25 +1,13 @@
 import type { Tone } from "../lib/analysis";
-import { formatAgo, formatCount, formatScore, shortId } from "../lib/format";
+import { formatAgo, formatScore, shortId } from "../lib/format";
 import type { Cluster, ObservationDetail } from "../types/api";
 import type { ClusterSummary, DiscoveryResult, SelectedClusterView } from "../types/discovery";
 import { inferenceSourceInfo } from "./analysisRuns";
-import { api, ApiError, resolveMediaUrl } from "./api";
+import { api, resolveMediaUrl } from "./api";
 
 export async function loadDiscovery(): Promise<DiscoveryResult> {
-  try {
-    const { clusters, outliers } = await api.clusters();
-    if (clusters.length + outliers.length > 0) {
-      return { mode: "live", clusters, outliers, source: inferenceSourceInfo([...clusters, ...outliers].map((item) => item.inference_source)) };
-    }
-  } catch (error) {
-    const reason = error instanceof ApiError ? error.message : "The API is unavailable.";
-    return { mode: "demo", apiOnline: false, source: { mode: "demo", label: "Demo Data · Illustrative", detail: `${reason} Showing illustrative demo data.` } };
-  }
-  const waiting = await api.dashboard().then((dashboard) => dashboard.novel_observations, () => 0);
-  const detail = waiting
-    ? `${formatCount(waiting)} novel-candidate observation${waiting === 1 ? " is" : "s are"} not clustered yet. Choose Recompute Novelty Clusters.`
-    : "No novel-candidate observations yet. Clusters appear once unfamiliar uploads are recomputed.";
-  return { mode: "demo", apiOnline: true, source: { mode: "demo", label: "Demo Data · Illustrative", detail } };
+  const { clusters, outliers } = await api.clusters();
+  return { mode: "live", clusters, outliers, source: inferenceSourceInfo([...clusters, ...outliers].map((item) => item.inference_source)) };
 }
 
 export const clusterTone = (cluster: Pick<Cluster, "modality">): Tone => (cluster.modality === "audio" ? "novel" : "warning");

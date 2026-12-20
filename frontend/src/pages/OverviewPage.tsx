@@ -92,9 +92,9 @@ export function OverviewPage() {
         badge={<SourceStatus source={source} onRefresh={refresh} />}
         actions={
           <>
-            <Button icon="calendar_today" trailingIcon="expand_more" className="px-gutter-md">
+            <span className="text-on-surface-variant">
               {data.periodLabel}
-            </Button>
+            </span>
             <Button icon="summarize" onClick={() => navigate("/reports-insights")}>
               Generate Report
             </Button>
@@ -193,7 +193,7 @@ export function OverviewPage() {
         <header className="flex flex-wrap items-center justify-between gap-gutter-md">
           <div>
             <h2 className="font-headline text-headline-md text-on-surface">Recent Wildlife Observations</h2>
-            <p className="font-body text-body-sm text-on-surface-variant">Latest multimodal detections across Western Ghats monitoring stations</p>
+            <p className="font-body text-body-sm text-on-surface-variant">Recent recordings and camera-trap observations</p>
           </div>
           <Link to="/data-explorer" className="inline-flex items-center gap-gutter-xs text-label-md font-label text-primary hover:underline">
             <span>Explore All Observations</span>

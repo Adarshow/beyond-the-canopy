@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocalState } from "./useLocalState";
 import type { RunState } from "../components/analysis/RunNotice";
 import { submitAnalysis, type AnalysisFiles } from "../services/analysisRuns";
 import type { AnalysisResponse, Modality, ObservationMetadata } from "../types/api";
-import { useInferenceMode } from "./useReviewState";
 
 export function useObjectUrls() {
   const urls = useRef<string[]>([]);
@@ -15,14 +15,20 @@ export function useObjectUrls() {
 }
 
 export function useAnalysisRun() {
-  const [mode] = useInferenceMode();
+  const [fieldMetadata, setFieldMetadata] = useState<ObservationMetadata>({});
+  const [omitGps] = useLocalState("btc.omitGps", false);
   const [state, setState] = useState<RunState>({ phase: "idle" });
 
   const runFiles = useCallback(
     async (files: AnalysisFiles, label: string, metadata?: ObservationMetadata): Promise<AnalysisResponse | null> => {
-      setState({ phase: "running", message: `Analysing ${label} with ${mode === "real" ? "the real inference pipeline" : `mock “${mode}” inference`}…` });
+      setState({ phase: "running", message: `Analysing ${label}…` });
       try {
-        const result = await submitAnalysis({ files, mode, metadata });
+        const submitted = { ...fieldMetadata, ...metadata };
+        if (omitGps) {
+          delete submitted.latitude;
+          delete submitted.longitude;
+        }
+        const result = await submitAnalysis({ files, metadata: submitted });
         setState({ phase: "done", message: `${label} analysed in ${Math.round(result.inference_ms).toLocaleString()} ms and saved as a new observation.` });
         return result;
       } catch (error) {
@@ -30,7 +36,7 @@ export function useAnalysisRun() {
         return null;
       }
     },
-    [mode],
+    [fieldMetadata, omitGps],
   );
 
   const run = useCallback(
@@ -38,5 +44,5 @@ export function useAnalysisRun() {
     [runFiles],
   );
 
-  return { state, setState, run, runFiles, mode, busy: state.phase === "running" };
+  return { fieldMetadata, setFieldMetadata, state, setState, run, runFiles, busy: state.phase === "running" };
 }

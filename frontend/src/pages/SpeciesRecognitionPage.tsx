@@ -1,5 +1,5 @@
+import { FieldMetadata } from "../components/analysis/FieldMetadata";
 import { useCallback, useState } from "react";
-import { InferenceModeSelect } from "../components/analysis/InferenceModeSelect";
 import { RunNotice } from "../components/analysis/RunNotice";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -19,7 +19,6 @@ import { reviewLabel, useReviewState } from "../hooks/useReviewState";
 import { toneBorder, toneText } from "../lib/analysis";
 import { downloadCsv } from "../lib/csv";
 import { formatBytes } from "../lib/format";
-import { recognitionHistoryMock, recognitionMock } from "../mocks/speciesRecognition";
 import { ACCEPT, loadRecent, modalityOf } from "../services/analysisRuns";
 import { clearApiCache } from "../services/api";
 import { historyRow, recognitionFromAnalysis } from "../services/recognitionView";
@@ -68,7 +67,7 @@ function Specimen({ specimen }: { specimen: SpecimenView }) {
 export function SpeciesRecognitionPage() {
   const history = useAsync(loadHistory);
   const drawer = useObservationDrawer();
-  const [decisions, decide] = useReviewState();
+  const [decisions, decide, reviewError] = useReviewState();
   const analysis = useAnalysisRun();
   const objectUrl = useObjectUrls();
   const [modality, setModality] = useState<Modality>("image");
@@ -82,9 +81,9 @@ export function SpeciesRecognitionPage() {
 
   const live = history.status === "ready" && history.value.mode === "live" ? history.value : null;
   const latest = live?.items.find((item) => item.analysis);
-  const view = result ?? (latest?.analysis ? recognitionFromAnalysis(latest.observation, latest.analysis) : recognitionMock);
-  const rows: HistoryRow[] = live ? live.items.map((item) => historyRow(item, decisions[item.observation.id])) : recognitionHistoryMock;
-  const decision = view.observationId ? decisions[view.observationId] : undefined;
+  const view = pending ? null : result ?? (latest?.analysis ? recognitionFromAnalysis(latest.observation, latest.analysis) : null);
+  const rows: HistoryRow[] = live ? live.items.map((item) => historyRow(item, decisions[item.observation.id])) : [];
+  const decision = view?.observationId ? decisions[view.observationId] : undefined;
 
   const choose = ([file]: File[]) => {
     const detected = modalityOf(file);
@@ -107,7 +106,7 @@ export function SpeciesRecognitionPage() {
     const now = new Date().toISOString();
     setResult(
       recognitionFromAnalysis(
-        { id: response.observation_id, modality: pending.modality, media: {}, analysis_status: response.status, created_at: now },
+        { ...analysis.fieldMetadata, id: response.observation_id, modality: pending.modality, media: {}, analysis_status: response.status, created_at: now },
         response,
         { url: pending.url, fileName: pending.file.name },
       ),
@@ -116,7 +115,7 @@ export function SpeciesRecognitionPage() {
     refresh();
   };
 
-  const specimen: SpecimenView = pending
+  const specimen: SpecimenView | undefined = pending
     ? {
         kind: pending.modality,
         src: pending.modality === "image" ? pending.url : undefined,
@@ -125,7 +124,7 @@ export function SpeciesRecognitionPage() {
         fileName: pending.file.name,
         meta: `${formatBytes(pending.file.size)} · ready to analyse`,
       }
-    : view.specimen;
+    : view?.specimen;
 
   const exportLog = () =>
     downloadCsv(
@@ -161,6 +160,9 @@ export function SpeciesRecognitionPage() {
         }
       />
 
+      {history.status === "error" && <Card role="alert">{history.error.message} <Button onClick={refresh}>Retry</Button></Card>}
+      <FieldMetadata value={analysis.fieldMetadata} onChange={analysis.setFieldMetadata} />
+      {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
@@ -169,7 +171,7 @@ export function SpeciesRecognitionPage() {
             <h2 className="font-headline text-headline-md text-on-surface">Identification Input</h2>
             <SegmentedControl label="Input modality" options={modalityOptions} value={modality} onChange={setModality} />
           </header>
-          <Specimen specimen={specimen} />
+          {specimen && <Specimen specimen={specimen} />}
           <UploadDropzone
             accept={`${ACCEPT.image},${ACCEPT.audio}`}
             onFiles={choose}
@@ -177,12 +179,9 @@ export function SpeciesRecognitionPage() {
             title={modality === "image" ? "Upload image or audio clip" : "Upload audio clip or image"}
             hint="JPG, PNG, WEBP, WAV, MP3, FLAC supported"
           />
-          <div className="flex justify-end">
-            <InferenceModeSelect />
-          </div>
         </Card>
 
-        <Card className="xl:col-span-7 flex flex-col justify-between gap-gutter-lg">
+        {view ? <Card className="xl:col-span-7 flex flex-col justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-lg">
             <header className="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
               <div className="flex flex-col gap-gutter-xs min-w-0">
@@ -225,7 +224,7 @@ export function SpeciesRecognitionPage() {
 
           <footer className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline-variant">
             <span className="font-body text-body-sm text-on-surface-variant">
-              {decision ? `${reviewLabel[decision]} · stored in this browser.` : "Location coordinates masked at 5 km grid resolution for conservation security."}
+              {decision ? `${reviewLabel[decision]} · saved to the catalogue.` : "Review this identification against the available evidence."}
             </span>
             <div className="flex items-center gap-gutter-sm">
               <button
@@ -250,10 +249,10 @@ export function SpeciesRecognitionPage() {
               </button>
             </div>
           </footer>
-        </Card>
+        </Card> : <Card className="xl:col-span-7">Upload a specimen to see recognition evidence.</Card>}
       </section>
 
-      <section className="flex flex-col gap-gutter-md">
+      {view && <section className="flex flex-col gap-gutter-md">
         <header className="flex items-center justify-between gap-gutter-md">
           <div>
             <h2 className="font-headline text-headline-md text-on-surface">Similar Species Comparison</h2>
@@ -287,7 +286,7 @@ export function SpeciesRecognitionPage() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
       <Card as="section" className="flex flex-col gap-gutter-md">
         <header className="flex items-center justify-between gap-gutter-md">

@@ -1,5 +1,6 @@
+import { LinkedEvent } from "../components/analysis/LinkedEvent";
+import { FieldMetadata } from "../components/analysis/FieldMetadata";
 import { useCallback, useState } from "react";
-import { InferenceModeSelect } from "../components/analysis/InferenceModeSelect";
 import { RunNotice } from "../components/analysis/RunNotice";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -16,8 +17,7 @@ import { useObservationDrawer } from "../hooks/useObservationDrawer";
 import { reviewLabel, useReviewState } from "../hooks/useReviewState";
 import { toneText } from "../lib/analysis";
 import { formatRatio } from "../lib/format";
-import { multimodalMock } from "../mocks/multimodal";
-import { ACCEPT, loadRecent, modalityOf, type AnalysedObservation } from "../services/analysisRuns";
+import { ACCEPT, DATA_CHANGED, loadRecent, modalityOf, type AnalysedObservation } from "../services/analysisRuns";
 import { clearApiCache } from "../services/api";
 import { caseLabel, multimodalFromAnalysis } from "../services/multimodalView";
 import type { Modality } from "../types/api";
@@ -71,14 +71,14 @@ function Bar({ bar }: { bar: ConfidenceBar }) {
 export function MultimodalPage() {
   const cases = useAsync(loadCases);
   const drawer = useObservationDrawer();
-  const [decisions, decide] = useReviewState();
+  const [decisions, decide, reviewError] = useReviewState();
   const analysis = useAnalysisRun();
   const objectUrl = useObjectUrls();
   const [caseId, setCaseId] = useState<string>();
   const [session, setSession] = useState<AnalysedObservation & { localImage?: string }>();
   const [pairing, setPairing] = useState(false);
   const [pair, setPair] = useState<Partial<Record<Modality, File>>>({});
-  const [sameTarget, setSameTarget] = useState(true);
+  const [sameTarget, setSameTarget] = useState(false);
 
   const live = cases.status === "ready" && cases.value.mode === "live" ? cases.value : null;
   const liveItems = live?.items.filter((item) => item.analysis) ?? [];
@@ -86,8 +86,8 @@ export function MultimodalPage() {
     liveItems.find((item) => item.observation.id === caseId) ?? (session && session.observation.id === caseId ? session : undefined) ?? liveItems[0] ?? session;
   const view = current?.analysis
     ? multimodalFromAnalysis(current.observation, current.analysis, current === session ? session.localImage : undefined)
-    : multimodalMock;
-  const decision = view.observationId ? decisions[view.observationId] : undefined;
+    : null;
+  const decision = view?.observationId ? decisions[view.observationId] : undefined;
 
   const refresh = useCallback(() => {
     clearApiCache();
@@ -109,7 +109,7 @@ export function MultimodalPage() {
     const response = await analysis.runFiles(pair, `${pair.audio.name} + ${pair.image.name}`, { same_target: sameTarget });
     if (!response) return;
     setSession({
-      observation: { id: response.observation_id, modality: "multimodal", media: {}, analysis_status: response.status, created_at: new Date().toISOString(), same_target: sameTarget },
+      observation: { ...analysis.fieldMetadata, id: response.observation_id, modality: "multimodal", media: {}, analysis_status: response.status, created_at: new Date().toISOString(), same_target: sameTarget },
       analysis: response,
       localImage: objectUrl(pair.image),
     });
@@ -120,7 +120,7 @@ export function MultimodalPage() {
   };
 
   const caseOptions = liveItems.map((item) => ({ value: item.observation.id, label: `Case: ${caseLabel(item.observation.id)}` }));
-  const action = view.explain.action;
+  const action = view?.explain.action;
 
   return (
     <>
@@ -130,7 +130,7 @@ export function MultimodalPage() {
         badge={
           <>
             {cases.status === "ready" && <SourceStatus source={cases.value.source} onRefresh={refresh} />}
-            <Badge variant={view.status.variant}>{view.status.label}</Badge>
+            {view && <Badge variant={view.status.variant}>{view.status.label}</Badge>}
           </>
         }
         actions={
@@ -145,6 +145,14 @@ export function MultimodalPage() {
         }
       />
 
+      <LinkedEvent onResult={response => {
+        clearApiCache();
+        setCaseId(response.observation_id);
+        setSession({ observation: { id: response.observation_id, event_id: response.event_id, modality: "multimodal", media: {}, created_at: new Date().toISOString(), analysis_status: response.status }, analysis: response });
+        analysis.setState({phase: "done", message: "Linked event analysed and saved."});
+        window.dispatchEvent(new Event(DATA_CHANGED));
+        cases.reload();
+      }} />
       {pairing && (
         <Card as="section" className="flex flex-col gap-gutter-md">
           <header className="flex flex-wrap items-center justify-between gap-gutter-md">
@@ -152,8 +160,8 @@ export function MultimodalPage() {
               <h2 className="font-headline text-headline-md text-on-surface">Pair Audio &amp; Visual Evidence</h2>
               <p className="font-body text-body-sm text-on-surface-variant">Both files are analysed together and saved as one multimodal observation.</p>
             </div>
-            <InferenceModeSelect />
           </header>
+      <FieldMetadata value={analysis.fieldMetadata} onChange={analysis.setFieldMetadata} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
             <UploadDropzone
               accept={ACCEPT.audio}
@@ -190,9 +198,11 @@ export function MultimodalPage() {
         </Card>
       )}
 
+      {cases.status === "error" && <Card role="alert">{cases.error.message} <Button onClick={refresh}>Retry</Button></Card>}
+      {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
-      {cases.status === "loading" ? (
+      {view ? <>{cases.status === "loading" ? (
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-80" />
@@ -245,7 +255,7 @@ export function MultimodalPage() {
             <p className="font-body text-body-md text-on-surface-variant">{view.explain.body}</p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline-variant">
-            <span className={`font-label text-label-sm ${toneText[view.explain.footerTone]}`}>{decision ? `${reviewLabel[decision]} in this browser` : view.explain.footer}</span>
+            <span className={`font-label text-label-sm ${toneText[view.explain.footerTone]}`}>{decision ? `${reviewLabel[decision]} in the catalogue` : view.explain.footer}</span>
             <div className="flex flex-wrap items-center gap-gutter-md">
               {view.observationId && (
                 <Button variant="link" trailingIcon="open_in_new" onClick={() => drawer.open(view.observationId!)}>
@@ -266,6 +276,7 @@ export function MultimodalPage() {
           </div>
         </Card>
       </section>
+      </> : <Card>Pair audio and imagery from a field event to review their combined evidence.</Card>}
     </>
   );
 }

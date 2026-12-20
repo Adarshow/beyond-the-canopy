@@ -1,6 +1,6 @@
+import { FieldMetadata } from "../components/analysis/FieldMetadata";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DetectionFrame } from "../components/analysis/DetectionFrame";
-import { InferenceModeSelect } from "../components/analysis/InferenceModeSelect";
 import { RunNotice } from "../components/analysis/RunNotice";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -16,7 +16,6 @@ import { useAsync } from "../hooks/useAsync";
 import { useObservationDrawer } from "../hooks/useObservationDrawer";
 import { useReviewState } from "../hooks/useReviewState";
 import { toneBorder, toneText } from "../lib/analysis";
-import { frameMock, galleryMock } from "../mocks/cameraTrap";
 import { ACCEPT, loadRecent, modalityOf } from "../services/analysisRuns";
 import { clearApiCache } from "../services/api";
 import { frameFromAnalysis, galleryFromAnalysis } from "../services/cameraTrapView";
@@ -34,7 +33,7 @@ export function CameraTrapPage() {
   const load = useCallback(() => loadRecent("image", 4, station === ALL_STATIONS ? undefined : station), [station]);
   const recent = useAsync(load);
   const drawer = useObservationDrawer();
-  const [decisions, decide] = useReviewState();
+  const [decisions, decide, reviewError] = useReviewState();
   const analysis = useAnalysisRun();
   const objectUrl = useObjectUrls();
   const input = useRef<HTMLInputElement>(null);
@@ -49,9 +48,9 @@ export function CameraTrapPage() {
   }, [liveSites]);
 
   const latest = live?.items.find((item) => item.analysis);
-  const frame = selected ?? (latest?.analysis ? frameFromAnalysis(latest.observation, latest.analysis) : frameMock);
-  const gallery = live ? live.items.map(galleryFromAnalysis) : galleryMock;
-  const decision = frame.observationId ? decisions[frame.observationId] : undefined;
+  const frame = selected ?? (latest?.analysis ? frameFromAnalysis(latest.observation, latest.analysis) : null);
+  const gallery = live ? live.items.map(galleryFromAnalysis) : [];
+  const decision = frame?.observationId ? decisions[frame.observationId] : undefined;
 
   const refresh = useCallback(() => {
     clearApiCache();
@@ -76,13 +75,13 @@ export function CameraTrapPage() {
       completed += 1;
       setSelected(
         frameFromAnalysis(
-          { id: response.observation_id, modality: "image", media: {}, analysis_status: response.status, created_at: new Date().toISOString(), site_id: station === ALL_STATIONS ? null : station },
+          { ...analysis.fieldMetadata, id: response.observation_id, modality: "image", media: {}, analysis_status: response.status, created_at: new Date().toISOString(), site_id: station === ALL_STATIONS ? analysis.fieldMetadata.site_id : station },
           response,
           objectUrl(file),
         ),
       );
     }
-    if (completed > 1) analysis.setState({ phase: "done", message: `${completed} of ${files.length} frames analysed and saved as observations.` });
+    if (completed > 1 && completed === files.length) analysis.setState({ phase: "done", message: `${completed} of ${files.length} frames analysed and saved as observations.` });
     if (completed > 0) refresh();
   };
 
@@ -97,10 +96,10 @@ export function CameraTrapPage() {
         actions={
           <>
             {live || knownSites.length > 0 ? (
-              <SelectButton label="Camera station" icon="filter_alt" value={station} options={stationOptions} onChange={setStation} />
+              <SelectButton label="Camera station" icon="filter_alt" value={station} options={stationOptions} onChange={(value) => { setSelected(null); setStation(value); }} />
             ) : (
               <Button icon="filter_alt" disabled title="Station filter is available with live data">
-                Station: WG-CAM-12
+                All stations
               </Button>
             )}
             <Button variant="primary" icon="add_a_photo" onClick={() => input.current?.click()} disabled={analysis.busy}>
@@ -123,9 +122,12 @@ export function CameraTrapPage() {
         }
       />
 
+      {recent.status === "error" && <Card role="alert">{recent.error.message} <Button onClick={refresh}>Retry</Button></Card>}
+      <FieldMetadata value={analysis.fieldMetadata} onChange={analysis.setFieldMetadata} />
+      {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
+      {frame ? <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
         <Card className="xl:col-span-8 flex flex-col gap-gutter-md">
           <header className="flex flex-wrap items-center justify-between gap-gutter-md">
             <div className="min-w-0">
@@ -133,7 +135,6 @@ export function CameraTrapPage() {
               <p className="font-body text-body-sm text-on-surface-variant">{frame.subtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-gutter-md">
-              <InferenceModeSelect />
               {frame.observationId && (
                 <Button variant="link" trailingIcon="open_in_new" onClick={() => drawer.open(frame.observationId!)}>
                   Details
@@ -194,7 +195,7 @@ export function CameraTrapPage() {
             {decision === "count_confirmed" ? `Count Confirmed (${frame.animalCount}) · Undo` : "Confirm Multi-Animal Count"}
           </button>
         </Card>
-      </section>
+      </section> : <Card>Upload a camera-trap frame to inspect detections.</Card>}
 
       <section className="flex flex-col gap-gutter-md">
         <header className="flex items-center justify-between gap-gutter-md">
@@ -214,7 +215,7 @@ export function CameraTrapPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
             {gallery.map((item, index) => {
-              const isSelected = item.observationId ? item.observationId === frame.observationId : index === 0 && !frame.observationId;
+              const isSelected = item.observationId ? item.observationId === frame?.observationId : index === 0 && !frame?.observationId;
               const body = (
                 <>
                   {item.image ? (

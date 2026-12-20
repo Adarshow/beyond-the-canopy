@@ -26,6 +26,4 @@ export interface SelectedClusterView {
   observationId?: string;
 }
 
-export type DiscoveryResult =
-  | { mode: "live"; clusters: Cluster[]; outliers: ClusterOutlier[]; source: DataSourceInfo }
-  | { mode: "demo"; source: DataSourceInfo; apiOnline: boolean };
+export interface DiscoveryResult { mode: "live"; clusters: Cluster[]; outliers: ClusterOutlier[]; source: DataSourceInfo }

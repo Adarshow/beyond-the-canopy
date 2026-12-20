@@ -9,12 +9,13 @@ import { EcologicalPage } from "./pages/EcologicalPage";
 import { MultimodalPage } from "./pages/MultimodalPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SpeciesRecognitionPage } from "./pages/SpeciesRecognitionPage";
 import { allRoutes } from "./routes";
 
 const pages: Record<string, ComponentType> = {
+  "/settings": SettingsPage,
   "/species-recognition": SpeciesRecognitionPage,
   "/acoustic-intelligence": AcousticPage,
   "/camera-trap-analysis": CameraTrapPage,
@@ -34,7 +35,7 @@ export default function App() {
           .filter((route) => route.path !== "/")
           .map((route) => {
             const Page = pages[route.path];
-            return <Route key={route.path} path={route.path} element={Page ? <Page /> : <PlaceholderPage route={route} />} />;
+            return <Route key={route.path} path={route.path} element={<Page />} />;
           })}
         <Route path="*" element={<NotFoundPage />} />
       </Route>

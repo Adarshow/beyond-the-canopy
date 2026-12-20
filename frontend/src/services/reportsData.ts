@@ -1,11 +1,11 @@
+import { escapeHtml } from "../lib/print";
 import { prettyTaxon, shannonIndex } from "../lib/ecology";
 import { formatCount, shortId } from "../lib/format";
-import { reportsMock } from "../mocks/reports";
-import type { DashboardResponse, EvaluationReport, InvestigationEntry, Observation, Species } from "../types/api";
+import type { Species } from "../types/api";
 import type { DataSourceInfo } from "../types/overview";
 import type { ArchiveRow, ReportKind, ReportsData } from "../types/reports";
-import { api, ApiError } from "./api";
-import { demoSource, liveSource } from "./sourceInfo";
+import { api } from "./api";
+import { liveSource } from "./sourceInfo";
 
 export interface ReportsResult {
   data: ReportsData;
@@ -13,10 +13,6 @@ export interface ReportsResult {
 }
 
 const ARCHIVE_KEY = "btc.reportArchive";
-
-function demo(detail: string): ReportsResult {
-  return { data: reportsMock, source: demoSource(detail) };
-}
 
 export function readArchive(): ArchiveRow[] {
   try {
@@ -37,9 +33,9 @@ function speciesLabel(id: string, catalogue: Map<string, Species>): string {
   return catalogue.get(id)?.species_name ?? prettyTaxon(id);
 }
 
-function htmlTable(header: string[], rows: string[][]): string {
-  const head = header.map((cell) => `<th>${cell}</th>`).join("");
-  const body = rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("");
+export function htmlTable(header: string[], rows: string[][]): string {
+  const head = header.map((cell) => `<th>${escapeHtml(cell)}</th>`).join("");
+  const body = rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("");
   return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
@@ -47,32 +43,20 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function archiveGeneratedReport(kind: ReportKind, title: string, scope: string): ArchiveRow {
-  const row: ArchiveRow = { id: `${kind}-${Date.now()}`, title, scope, date: today(), kind };
+export function archiveGeneratedReport(kind: ReportKind, title: string, scope: string, snapshot: ReportsData["csv"][ReportKind]): ArchiveRow {
+  const row: ArchiveRow = { id: `${kind}-${Date.now()}`, title, scope, date: today(), kind, snapshot };
   writeArchive([row, ...readArchive()]);
   return row;
 }
 
 export async function loadReports(): Promise<ReportsResult> {
-  let dashboard: DashboardResponse;
-  let investigations: InvestigationEntry[];
-  let observations: Observation[];
-  let species: Species[];
-  let evaluation: EvaluationReport;
-  try {
-    [dashboard, investigations, observations, species, evaluation] = await Promise.all([
-      api.dashboard(),
-      api.investigations(),
-      api.observations(),
-      api.species(),
-      api.evaluation(),
-    ]);
-  } catch (error) {
-    return demo(error instanceof ApiError ? `${error.message} Showing illustrative demo data.` : "Showing illustrative demo data.");
-  }
-  if (dashboard.total_observations === 0) {
-    return demo("The API is online but no observations have been imported yet. Showing illustrative demo data.");
-  }
+  const [dashboard, investigations, observations, species, evaluation] = await Promise.all([
+    api.dashboard(),
+    api.investigations(),
+    api.observations(),
+    api.species(),
+    api.evaluation(),
+  ]);
 
   const catalogue = new Map(species.map((item) => [item.species_id, item]));
   const shannon = shannonIndex(dashboard.species_distribution);
@@ -130,6 +114,7 @@ export async function loadReports(): Promise<ReportsResult> {
         },
       ],
       archive: readArchive(),
+      evaluation,
       csv: {
         biodiversity: { filename: "biodiversity-summary.csv", header: ["metric", "value"], rows: biodiversityRows },
         species: { filename: "species-audit.csv", header: ["species_id", "species_name", "count"], rows: speciesRows },

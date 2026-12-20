@@ -1,12 +1,9 @@
 import type { DashboardResponse, InferenceSource } from "../types/api";
 import type { DataSourceInfo } from "../types/overview";
 
-export function demoSource(detail: string): DataSourceInfo {
-  return { mode: "demo", label: "Demo Data · Illustrative", detail };
-}
-
 export function liveSource(sources: DashboardResponse["inference_sources"]): DataSourceInfo {
   const used = (Object.keys(sources) as InferenceSource[]).filter((key) => (sources[key] ?? 0) > 0);
+  if (!used.length) return { mode: "live", label: "Live catalogue", detail: "No analyses recorded yet." };
   if (used.length === 1 && used[0] === "mock") {
     return { mode: "live", label: "Live API · Mock Inference", detail: "Analyses were produced by synthetic mock fixtures, not trained models." };
   }

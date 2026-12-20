@@ -9,9 +9,9 @@ import { SourceStatus } from "../components/ui/SourceStatus";
 import { useAsync } from "../hooks/useAsync";
 import { matchesQuery, useSearchQuery } from "../hooks/useSearchQuery";
 import { downloadCsv } from "../lib/csv";
-import { printHtml } from "../lib/print";
+import { escapeHtml, printHtml } from "../lib/print";
 import { clearApiCache } from "../services/api";
-import { archiveGeneratedReport, loadReports } from "../services/reportsData";
+import { archiveGeneratedReport, htmlTable, loadReports } from "../services/reportsData";
 import type { ArchiveRow, ReportCard, ReportKind } from "../types/reports";
 
 const title = "Reports & Insights";
@@ -27,7 +27,6 @@ export function ReportsPage() {
   const reports = useAsync(loadReports);
   const query = useSearchQuery();
   const [notice, setNotice] = useState<RunState>({ phase: "idle" });
-  const [archiveTick, setArchiveTick] = useState(0);
 
   const refresh = () => {
     clearApiCache();
@@ -61,8 +60,7 @@ export function ReportsPage() {
 
   const { data, source } = reports.value;
   const cards = data.cards.filter((card) => matchesQuery(query, card.category, card.title, card.summary));
-  const archive = (source.mode === "live" ? [...data.archive] : data.archive).filter((row) => matchesQuery(query, row.title, row.scope, row.date));
-  void archiveTick;
+  const archive = data.archive.filter((row) => matchesQuery(query, row.title, row.scope, row.date));
 
   const exportCsv = (kind: ReportKind) => {
     const file = data.csv[kind];
@@ -71,19 +69,20 @@ export function ReportsPage() {
 
   const exportPdf = (kind: ReportKind) => {
     const file = data.pdf[kind];
-    printHtml(file.title, file.html);
+    const opened = printHtml(file.title, file.html);
+    if (!opened) setNotice({ phase: "error", message: "Allow pop-ups to open the print dialog." });
+    return opened;
   };
 
   const generate = () => {
     const card = data.cards[0];
     if (source.mode === "live") {
-      archiveGeneratedReport("biodiversity", `${card.title} · ${new Date().toISOString().slice(0, 10)}`, scopeLabel.biodiversity);
-      setArchiveTick((value) => value + 1);
+      archiveGeneratedReport("biodiversity", `${card.title} · ${new Date().toISOString().slice(0, 10)}`, scopeLabel.biodiversity, data.csv.biodiversity);
       reports.reload();
     }
-    exportPdf("biodiversity");
+    const opened = exportPdf("biodiversity");
     exportCsv("biodiversity");
-    setNotice({ phase: "done", message: "Biodiversity summary compiled as PDF and CSV from the current catalogue." });
+    if (opened) setNotice({ phase: "done", message: "Print view opened and CSV downloaded." });
   };
 
   const archiveColumns: Column<ArchiveRow>[] = [
@@ -92,12 +91,12 @@ export function ReportsPage() {
     { header: "Date", cell: (row) => <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">{row.date}</span> },
     {
       header: "Export",
-      cell: (row) => (
+      cell: (row) => !row.snapshot ? "Snapshot unavailable" : (
         <div className="flex gap-gutter-sm">
-          <button type="button" className="text-label-sm font-label text-primary hover:underline" onClick={() => exportPdf(row.kind)}>
+          <button type="button" className="text-label-sm font-label text-primary hover:underline" onClick={() => { if (row.snapshot && !printHtml(row.title, "<h1>" + escapeHtml(row.title) + "</h1>" + htmlTable(row.snapshot.header, row.snapshot.rows))) setNotice({phase: "error", message: "Allow pop-ups to print."}); }}>
             PDF
           </button>
-          <button type="button" className="text-label-sm font-label text-primary hover:underline" onClick={() => exportCsv(row.kind)}>
+          <button type="button" className="text-label-sm font-label text-primary hover:underline" onClick={() => row.snapshot && downloadCsv(row.snapshot.filename, row.snapshot.header, row.snapshot.rows)}>
             CSV
           </button>
         </div>
@@ -140,6 +139,11 @@ export function ReportsPage() {
         ))}
       </section>
 
+      <Card className="space-y-2">
+        <h2 className="font-headline text-headline-md">Held-out evaluation</h2>
+        {data.evaluation.status === "unavailable" ? <p>{data.evaluation.reason}</p> :
+          <details><summary>View measured metrics and coverage</summary><pre className="overflow-auto text-mono-sm">{JSON.stringify(data.evaluation, null, 2)}</pre></details>}
+      </Card>
       <Card className="flex flex-col gap-gutter-md">
         <header className="flex items-center justify-between">
           <h2 className="font-headline text-headline-md text-on-surface">Generated Report Archive</h2>

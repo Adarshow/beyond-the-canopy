@@ -32,7 +32,7 @@ export interface EcologicalData {
   mapTitle: string;
   mapSubtitle: string;
   biomeLabel: string;
-  mapMode: "demo" | "geo" | "elevation" | "empty";
+  mapMode: "geo" | "elevation" | "empty";
   markers: MapMarker[];
   callout?: MapCallout;
   elevationPoints: { id: string; elevation: number; label: string }[];

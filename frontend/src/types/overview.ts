@@ -75,7 +75,7 @@ export interface OverviewData {
 }
 
 export interface DataSourceInfo {
-  mode: "live" | "demo";
+  mode: "live";
   label: string;
   detail: string;
 }

@@ -2,12 +2,13 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import config
-from app.api import analysis, clusters, dashboard, observations
+from app.api import analysis, clusters, dashboard, observations, reviews, settings
 from app.data.repository import Repository
 from app.data.schemas import Thresholds
 
@@ -31,9 +32,11 @@ def create_app(
     app.state.artifacts = artifacts
     app.state.media = artifacts / "media"
     app.state.embeddings = artifacts / "embeddings"
-    app.state.allow_mock = allow_mock if allow_mock is not None else os.getenv("OOTY_ALLOW_MOCK") == "1"
+    app.state.allow_mock = bool(allow_mock)
     app.state.thresholds = thresholds or Thresholds.model_validate_json(os.getenv("OOTY_THRESHOLDS", "{}"))
     app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
+    app.include_router(reviews.router, prefix="/api", tags=["Review"])
+    app.include_router(settings.router, prefix="/api", tags=["Settings"])
     app.include_router(analysis.router, prefix="/api", tags=["Analysis"])
     app.include_router(observations.router, prefix="/api", tags=["Observations"])
     app.include_router(dashboard.router, prefix="/api", tags=["Dashboard"])
@@ -47,6 +50,17 @@ def create_app(
     @app.get("/health", include_in_schema=False)
     def legacy_health() -> dict[str, str]:
         return {"status": "ok"}
+
+    frontend = config.ROOT / "frontend" / "dist"
+    if (frontend / "index.html").is_file() and (frontend / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="dashboard-assets")
+
+        @app.get("/", include_in_schema=False)
+        @app.get("/{screen}", include_in_schema=False)
+        def dashboard_screen(screen: str = ""):
+            if "." in screen or screen == "api":
+                raise HTTPException(404)
+            return FileResponse(frontend / "index.html")
 
     return app
 

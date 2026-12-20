@@ -1,7 +1,7 @@
+import { FieldMetadata } from "../components/analysis/FieldMetadata";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { InferenceModeSelect } from "../components/analysis/InferenceModeSelect";
 import { RunNotice } from "../components/analysis/RunNotice";
-import { DemoSpectrogram, LiveSpectrogram, type SignalFilter } from "../components/analysis/Spectrogram";
+import { LiveSpectrogram, type SignalFilter } from "../components/analysis/Spectrogram";
 import { Waveform } from "../components/analysis/Waveform";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -18,7 +18,6 @@ import { useAudioSummary } from "../hooks/useAudioSummary";
 import { useObservationDrawer } from "../hooks/useObservationDrawer";
 import { toneText, type Tone } from "../lib/analysis";
 import { formatBytes, formatDuration, formatShortDate } from "../lib/format";
-import { acousticMock } from "../mocks/acoustic";
 import { ACCEPT, loadRecent, modalityOf } from "../services/analysisRuns";
 import { clearApiCache, resolveMediaUrl } from "../services/api";
 import { acousticFromAnalysis } from "../services/acousticView";
@@ -87,23 +86,23 @@ export function AcousticPage() {
 
   const summary = useAudioSummary(pending?.file ?? session?.file ?? latestUrl);
 
-  const view = session
+  const view = pending ? null : session
     ? acousticFromAnalysis(session.observation, session.analysis, { fileName: session.file.name, audioSrc: session.url, summary: pending ? undefined : summary })
     : latest?.analysis
       ? acousticFromAnalysis(latest.observation, latest.analysis, { audioSrc: latestUrl, summary: pending ? undefined : summary })
-      : acousticMock;
+      : null;
 
-  const audioSrc = pending?.url ?? view.audioSrc;
-  const duration = pending ? (summary?.duration ?? 0) : view.duration;
-  const progress = audioSrc ? (duration > 0 ? currentTime / duration : 0) : view.initialProgress;
-  const fileName = pending?.file.name ?? view.fileName;
+  const audioSrc = pending?.url ?? view?.audioSrc;
+  const duration = pending ? (summary?.duration ?? 0) : (view?.duration ?? 0);
+  const progress = audioSrc ? (duration > 0 ? currentTime / duration : 0) : 0;
+  const fileName = pending?.file.name ?? view?.fileName ?? "No recording selected";
   const stats = pending
     ? [
         { label: "Duration", value: summary ? formatDuration(summary.duration) : "Decoding…" },
         { label: "Sampling Rate", value: summary?.sampleRate ? `${(summary.sampleRate / 1000).toFixed(1)} kHz` : summary ? "—" : "…" },
         { label: "File Size", value: formatBytes(pending.file.size) },
       ]
-    : view.stats;
+    : view?.stats ?? [];
 
   useEffect(() => {
     setPlaying(false);
@@ -124,6 +123,7 @@ export function AcousticPage() {
   }, [recent]);
 
   const choose = ([file]: File[]) => {
+    if (!file) return;
     if (modalityOf(file) !== "audio") {
       analysis.setState({ phase: "error", message: `${file.name} is not a supported audio format (WAV, FLAC, OGG, MP3, AIFF).` });
       return;
@@ -140,7 +140,7 @@ export function AcousticPage() {
     const response = await analysis.run(pending.file, "audio", site === ALL_SITES ? {} : { site_id: site });
     if (!response) return;
     setSession({
-      observation: { id: response.observation_id, modality: "audio", media: {}, analysis_status: response.status, created_at: new Date().toISOString(), site_id: site === ALL_SITES ? null : site },
+      observation: { ...analysis.fieldMetadata, id: response.observation_id, modality: "audio", media: {}, analysis_status: response.status, created_at: new Date().toISOString(), site_id: site === ALL_SITES ? analysis.fieldMetadata.site_id : site },
       analysis: response,
       file: pending.file,
       url: pending.url,
@@ -160,12 +160,12 @@ export function AcousticPage() {
     if (player.current && duration > 0) player.current.currentTime = fraction * duration;
   };
 
-  const shownTime = audioSrc ? currentTime : (view.initialProgress ?? 0) * view.duration;
-  const recordedOn = session ? session.observation.created_at : latest ? (latest.observation.timestamp ?? latest.observation.created_at) : null;
+  const shownTime = audioSrc ? currentTime : 0;
+  const recordedOn = pending ? analysis.fieldMetadata.timestamp : session?.observation.timestamp ?? latest?.observation.timestamp;
   const filterOptions: { value: SignalFilter; label: string }[] = [
     { value: "all", label: "All Signals" },
     { value: "bio", label: "Biological Regions" },
-    { value: "novel", label: view.novelFilterLabel },
+    { value: "novel", label: view?.novelFilterLabel ?? "Unfamiliar" },
     { value: "noise", label: "Environmental Noise" },
   ];
 
@@ -185,16 +185,16 @@ export function AcousticPage() {
                 iconClassName="text-primary"
                 value={site}
                 options={[{ value: ALL_SITES, label: "All Arrays" }, ...sites.map((value) => ({ value, label: value }))]}
-                onChange={setSite}
+                onChange={(value) => { setSession(null); setSite(value); }}
               />
             ) : (
-              <Button icon="folder_open" trailingIcon="expand_more" className="px-gutter-md" disabled={Boolean(live)} title={live ? "No named recording sites yet" : undefined}>
-                {live ? "All Arrays" : "Silent Valley Array"}
+              <Button icon="folder_open" trailingIcon="expand_more" className="px-gutter-md" disabled title={live ? "No named recording sites yet" : undefined}>
+                All arrays
               </Button>
             )}
-            <Button icon="calendar_today" trailingIcon="expand_more" className="px-gutter-md">
-              {recordedOn ? formatShortDate(recordedOn) : "Dec 13 – Dec 19, 2026"}
-            </Button>
+            <span className="text-on-surface-variant">
+              {recordedOn ? formatShortDate(recordedOn) : "Date unavailable"}
+            </span>
             <Button icon="auto_awesome" onClick={analyse} disabled={analysis.busy}>
               {analysis.busy ? "Analysing…" : "Analyse Recording"}
             </Button>
@@ -217,6 +217,8 @@ export function AcousticPage() {
         }
       />
 
+      {recent.status === "error" && <Card role="alert">{recent.error.message} <Button onClick={refresh}>Retry</Button></Card>}
+      <FieldMetadata value={analysis.fieldMetadata} onChange={analysis.setFieldMetadata} />
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
       <section aria-label="Audio Upload Workspace" className="bg-surface-container border border-outline rounded-md p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
@@ -240,7 +242,7 @@ export function AcousticPage() {
                 {fileName}
               </span>
             </div>
-            <Badge variant={pending ? "outline" : "known"}>{pending ? (analysis.busy ? "Analysing" : "Ready") : view.statusLabel}</Badge>
+            <Badge variant={pending ? "outline" : "known"}>{pending ? (analysis.busy ? "Analysing" : "Ready") : view?.statusLabel ?? "Awaiting recording"}</Badge>
           </div>
           <div className="grid grid-cols-3 gap-gutter-md pt-gutter-sm border-t border-outline-variant">
             {stats.map((stat) => (
@@ -250,13 +252,11 @@ export function AcousticPage() {
               </div>
             ))}
           </div>
-          <div className="flex justify-end pt-gutter-sm border-t border-outline-variant">
-            <InferenceModeSelect />
-          </div>
         </div>
       </section>
 
-      <section aria-label="Acoustic Intelligence Insights" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-lg items-stretch">
+      {pending && <audio controls src={pending.url} aria-label="Preview selected recording" />}
+      {view && <><section aria-label="Acoustic Intelligence Insights" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-lg items-stretch">
         {view.metrics.map((metric) => (
           <InsightCard key={metric.label} metric={metric} />
         ))}
@@ -270,7 +270,7 @@ export function AcousticPage() {
                 type="button"
                 onClick={togglePlay}
                 disabled={!audioSrc}
-                title={audioSrc ? undefined : "The demo recording has no audio attached"}
+                title={audioSrc ? undefined : "No playable audio"}
                 aria-label={playing ? "Pause recording" : "Play recording"}
                 className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60 disabled:cursor-not-allowed"
               >
@@ -351,16 +351,14 @@ export function AcousticPage() {
           </header>
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-md items-stretch">
             <div className="xl:col-span-11 bg-surface-container-low border border-outline rounded p-gutter-md">
-              {view.spectrogram.kind === "demo" ? (
-                <DemoSpectrogram filter={filter} />
-              ) : (
+              {view.spectrogram.kind === "live" && (
                 <LiveSpectrogram src={view.spectrogram.src} events={view.spectrogram.events} duration={view.duration} filter={filter} />
               )}
             </div>
             <div className="xl:col-span-1 bg-surface-container-low border border-outline rounded p-gutter-md flex xl:flex-col items-center justify-between gap-gutter-sm">
               <span className="font-mono text-mono-sm text-on-surface-variant">0 dB</span>
               <div className="w-full h-3 xl:w-3 xl:h-48 rounded-full bg-gradient-to-r xl:bg-gradient-to-t from-surface via-primary to-lime-highlight border border-outline" />
-              <span className="font-mono text-mono-sm text-on-surface-variant">{view.spectrogram.kind === "demo" ? "-80" : "-65"}</span>
+              <span className="font-mono text-mono-sm text-on-surface-variant">-65</span>
             </div>
           </div>
         </div>
@@ -484,6 +482,7 @@ export function AcousticPage() {
           </div>
         </Card>
       </section>
+      </>}
     </>
   );
 }

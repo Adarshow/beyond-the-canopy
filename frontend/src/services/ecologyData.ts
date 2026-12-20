@@ -1,20 +1,15 @@
 import { fieldPresent, hourLabel, prettyTaxon, shannonIndex } from "../lib/ecology";
 import { formatCount, formatCoordinates, percentOf, shortId } from "../lib/format";
-import { ecologyMock } from "../mocks/ecology";
-import type { DashboardResponse, EcologyResponse, Observation, Species } from "../types/api";
+import type { Observation, Species } from "../types/api";
 import type { EcologicalData, EcologyAnomaly, HabitatSlice } from "../types/ecology";
 import type { DataSourceInfo, MapMarker } from "../types/overview";
-import { api, ApiError } from "./api";
+import { api } from "./api";
 import { projectToMap } from "./overviewData";
-import { demoSource, liveSource } from "./sourceInfo";
+import { liveSource } from "./sourceInfo";
 
 export interface EcologyResult {
   data: EcologicalData;
   source: DataSourceInfo;
-}
-
-function demo(detail: string): EcologyResult {
-  return { data: ecologyMock, source: demoSource(detail) };
 }
 
 function slices(counts: Record<string, number>): HabitatSlice[] {
@@ -41,18 +36,7 @@ function speciesName(id: string, catalogue: Map<string, Species>): string {
 }
 
 export async function loadEcology(): Promise<EcologyResult> {
-  let dashboard: DashboardResponse;
-  let ecology: EcologyResponse;
-  let observations: Observation[];
-  let species: Species[];
-  try {
-    [dashboard, ecology, observations, species] = await Promise.all([api.dashboard(), api.ecology(), api.observations(), api.species()]);
-  } catch (error) {
-    return demo(error instanceof ApiError ? `${error.message} Showing illustrative demo data.` : "Showing illustrative demo data.");
-  }
-  if (dashboard.total_observations === 0) {
-    return demo("The API is online but no observations have been imported yet. Showing illustrative demo data.");
-  }
+  const [dashboard, ecology, observations, species] = await Promise.all([api.dashboard(), api.ecology(), api.observations(), api.species()]);
 
   const byId = new Map(observations.map((item) => [item.id, item]));
   const catalogue = new Map(species.map((item) => [item.species_id, item]));

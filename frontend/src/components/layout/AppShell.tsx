@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useLocalState } from "../../hooks/useLocalState";
 import { useAsync } from "../../hooks/useAsync";
 import { useObservationDrawer } from "../../hooks/useObservationDrawer";
 import { findRoute } from "../../routes";
@@ -12,6 +13,8 @@ import { TopBar } from "./TopBar";
 const COLLAPSED_KEY = "btc.sidebarCollapsed";
 
 export function AppShell() {
+  const [alerts] = useLocalState("btc.novelBadges", true);
+  const [contrast] = useLocalState("btc.contrast", false);
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -41,13 +44,13 @@ export function AppShell() {
   }, [mobileOpen]);
 
   return (
-    <div className="flex min-h-screen w-full bg-surface text-on-surface">
+    <div data-contrast={contrast} className="flex min-h-screen w-full bg-surface text-on-surface">
       <Sidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onToggleCollapsed={() => setCollapsed((value) => !value)}
         onNavigate={() => setMobileOpen(false)}
-        badges={status.status === "ready" ? { "/unknown-species-discovery": status.value.novelCount } : {}}
+        badges={alerts && status.status === "ready" ? { "/unknown-species-discovery": status.value.novelCount } : {}}
       />
       {mobileOpen && <div className="fixed inset-0 z-30 bg-deep-charcoal/70 lg:hidden" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
 

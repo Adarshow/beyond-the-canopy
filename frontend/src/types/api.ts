@@ -2,7 +2,7 @@ export type ApiStatus = "known" | "novel_candidate" | "noise" | "ambiguous";
 export type InferenceSource = "real" | "mock" | "mixed" | "unavailable";
 export type ApiPriority = "high" | "medium" | "low" | "review";
 export type Modality = "audio" | "image";
-export type MockCase = "known" | "novel" | "noise" | "ambiguous" | "conflict";
+export type ReviewDecision = "verified" | "flagged" | "count_confirmed" | "split";
 
 export interface Candidate {
   species_id: string;
@@ -28,6 +28,7 @@ export interface Observation extends ObservationMetadata {
   id: string;
   modality: Modality | "multimodal";
   media: Partial<Record<Modality, string>>;
+  file_path?: string | null;
   species_label?: string | null;
   quality_score?: number | null;
   analysis_status: ApiStatus | "pending";

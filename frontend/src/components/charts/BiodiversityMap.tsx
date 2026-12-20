@@ -17,6 +17,7 @@ const zoomButton = "w-8 h-8 flex items-center justify-center hover:bg-surface-co
 
 export function BiodiversityMap({ markers, layer, callout }: { markers: MapMarker[]; layer: MapLayer; callout?: MapCallout }) {
   const [zoom, setZoom] = useState(1);
+  if (!markers.length) return <p className="min-h-48 grid place-items-center text-on-surface-variant">No classified observations with coordinates in this map extent.</p>;
   const showKnown = layer !== "novel";
   const showNovel = layer !== "known";
   return (
@@ -46,13 +47,6 @@ export function BiodiversityMap({ markers, layer, callout }: { markers: MapMarke
           <path d="M 288 32 C 314 94, 342 155, 368 214 C 394 272, 422 336, 452 396" fill="none" stroke={chartColors.primary} strokeOpacity={0.22} strokeWidth={1} strokeDasharray="4 4" />
           <path d="M 304 42 C 330 100, 358 158, 386 218 C 414 278, 438 334, 468 388" fill="none" stroke={chartColors.primary} strokeOpacity={0.16} strokeWidth={1} />
 
-          <g>
-            <circle cx={388} cy={245} r={46} fill={chartColors.primary} fillOpacity={0.1} stroke={chartColors.primary} strokeOpacity={0.35} strokeWidth={1} />
-            <circle cx={388} cy={245} r={24} fill={chartColors.primary} fillOpacity={0.16} />
-            <circle cx={404} cy={292} r={34} fill={chartColors.lime} fillOpacity={0.09} stroke={chartColors.lime} strokeOpacity={0.35} strokeWidth={1} />
-            <circle cx={448} cy={378} r={36} fill={chartColors.primary} fillOpacity={0.1} stroke={chartColors.primary} strokeOpacity={0.3} strokeWidth={1} />
-            <circle cx={326} cy={138} r={38} fill={chartColors.primary} fillOpacity={0.1} stroke={chartColors.primary} strokeOpacity={0.3} strokeWidth={1} />
-          </g>
 
           <g fill={chartColors.muted} fontFamily="Spline Sans Mono, monospace" fontSize={11}>
             <text x={95} y={210}>ARABIAN SEA</text>
@@ -113,10 +107,6 @@ export function BiodiversityMap({ markers, layer, callout }: { markers: MapMarke
         <div className="flex items-center gap-gutter-xs">
           <span className="w-2.5 h-2.5 rotate-45 bg-warning inline-block" aria-hidden="true" />
           <span className="font-label text-label-sm text-on-surface">Low Confidence / Conflict</span>
-        </div>
-        <div className="flex items-center gap-gutter-xs">
-          <span className="w-3 h-3 rounded-full bg-primary/25 border border-primary/50 inline-block" aria-hidden="true" />
-          <span className="font-label text-label-sm text-on-surface-variant">Density Hotspot</span>
         </div>
       </div>
     </div>

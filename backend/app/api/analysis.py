@@ -9,6 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ValidationError
 
+from app.api.settings import active_thresholds
 from app.config import MAX_UPLOAD_BYTES
 from app.data import repository as data
 from app.data.importer import upload_suffix, verify_media
@@ -73,7 +74,7 @@ def analyze_upload(
         with repository.session() as connection:
             references, catalogue = data.observations(connection), data.species_catalogue(connection)
         result, evidence = analyze_observation(
-            item, paths, references, catalogue, request.app.state.embeddings, request.app.state.thresholds, mock_case,
+            item, paths, references, catalogue, request.app.state.embeddings, active_thresholds(request.app.state), mock_case,
         )
         with repository.session(write=True) as connection:
             data.add_observation(connection, item, paths)
@@ -101,7 +102,7 @@ def analyze_stored(app, observation_id: str, mock_case: str | None = None, *, co
             "media": {modality: f"/api/observations/{quote(item.id, safe='')}/media/{modality}" for modality in paths}
         })
     result, evidence = analyze_observation(
-        item, paths, references, catalogue, app.state.embeddings, app.state.thresholds, mock_case,
+        item, paths, references, catalogue, app.state.embeddings, active_thresholds(app.state), mock_case,
     )
     with repository.session(write=True) as connection:
         data.put_analysis(connection, item, result, evidence)
@@ -152,7 +153,7 @@ def analyze_event(request: Request, event_id: str, pair: EventPair, mock_case: M
         **shared,
     )
     result, evidence = analyze_observation(
-        item, paths, references, catalogue, state.embeddings, state.thresholds, mock_case,
+        item, paths, references, catalogue, state.embeddings, active_thresholds(state), mock_case,
     )
     with state.repository.session(write=True) as connection:
         previous = data.observation(connection, item.id)

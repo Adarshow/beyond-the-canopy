@@ -1,19 +1,14 @@
 import { METADATA_FIELDS, fieldPresent } from "../lib/ecology";
 import { formatAgo, formatCount, formatRatio, shortId } from "../lib/format";
-import { explorerMock } from "../mocks/explorer";
-import type { DashboardResponse, Observation } from "../types/api";
+import type { Observation } from "../types/api";
 import type { DatasetRow, ExplorerData, ObservationRow } from "../types/explorer";
 import type { DataSourceInfo } from "../types/overview";
-import { api, ApiError } from "./api";
-import { demoSource, liveSource } from "./sourceInfo";
+import { api } from "./api";
+import { liveSource } from "./sourceInfo";
 
 export interface ExplorerResult {
   data: ExplorerData;
   source: DataSourceInfo;
-}
-
-function demo(detail: string): ExplorerResult {
-  return { data: explorerMock, source: demoSource(detail) };
 }
 
 function averageQuality(items: Observation[]): number | null {
@@ -56,27 +51,18 @@ function toObservationRow(item: Observation): ObservationRow {
     quality: item.quality_score == null ? "—" : formatRatio(item.quality_score, 1),
     site: item.site_id ?? "—",
     habitat: item.habitat ?? "—",
-    timestamp: formatAgo(item.timestamp ?? item.created_at),
+    timestamp: item.timestamp ? formatAgo(item.timestamp) : "Unknown",
   };
 }
 
 export async function loadExplorer(): Promise<ExplorerResult> {
-  let dashboard: DashboardResponse;
-  let observations: Observation[];
-  try {
-    [dashboard, observations] = await Promise.all([api.dashboard(), api.observations()]);
-  } catch (error) {
-    return demo(error instanceof ApiError ? `${error.message} Showing illustrative demo data.` : "Showing illustrative demo data.");
-  }
-  if (dashboard.total_observations === 0) {
-    return demo("The API is online but no observations have been imported yet. Showing illustrative demo data.");
-  }
+  const [dashboard, observations] = await Promise.all([api.dashboard(), api.observations()]);
 
   const audio = observations.filter((item) => item.modality === "audio" || item.modality === "multimodal");
   const images = observations.filter((item) => item.modality === "image" || item.modality === "multimodal");
   const meta = completeness(observations);
   const completenessPct = meta.total > 0 ? (100 * meta.filled) / meta.total : 0;
-  const geotagged = observations.filter((item) => item.latitude != null && item.longitude != null).length;
+  const geotagged = images.filter((item) => item.latitude != null && item.longitude != null).length;
   const missingCaption = meta.byField
     .filter((row) => row.missing > 0)
     .sort((a, b) => b.missing - a.missing)
@@ -106,7 +92,7 @@ export async function loadExplorer(): Promise<ExplorerResult> {
         { label: "Total Records", value: formatCount(dashboard.total_observations), caption: "Audio and image observations" },
         { label: "Schema Completeness", value: `${completenessPct.toFixed(1)}%`, caption: "Habitat, site, time, and location fields", tone: "primary" },
         { label: "Missing Values Flagged", value: formatCount(meta.missing), caption: missingCaption || "No missing metadata fields", tone: meta.missing > 0 ? "warning" : "default" },
-        { label: "Duplicate Hashes", value: "0", caption: "Ingest skips identical file hashes" },
+        { label: "Pending Analysis", value: formatCount(observations.filter((item) => item.analysis_status === "pending").length), caption: "Imported records awaiting inference" },
       ],
       datasets,
       observations: [...observations]

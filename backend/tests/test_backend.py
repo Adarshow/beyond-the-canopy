@@ -240,3 +240,19 @@ def test_low_sample_outliers_and_reanalysis(environment):
     updated = client.post(f"/api/observations/{item['observation_id']}/analyze?mock_case=noise").json()
     assert updated["status"] == "noise"
     assert client.get("/api/clusters").json() == {"clusters": [], "outliers": []}
+
+def test_persistent_model_settings_and_reviews(environment):
+    client, _, app = environment
+    response = upload(client, "known")
+    item = response.json()["observation_id"]
+    assert client.post("/api/settings", json={"known": 0.99}).json()["known"] == 0.99
+    assert client.post("/api/settings", json={"known": 0}).status_code == 422
+    changed = client.post(f"/api/observations/{item}/analyze?mock_case=known").json()
+    assert changed["status"] == "ambiguous"
+    assert client.post(f"/api/observations/{item}/review", json={"decision": "flagged"}).is_success
+    with TestClient(create_app(app.state.repository.path, app.state.datasets, app.state.artifacts)) as reopened:
+        assert reopened.get("/api/settings").json()["known"] == 0.99
+        assert reopened.get("/api/reviews").json()["observations"] == {item: "flagged"}
+        assert reopened.post(f"/api/observations/{item}/review", json={"decision": None}).is_success
+        assert reopened.get("/api/reviews").json()["observations"] == {}
+        assert reopened.post("/api/clusters/missing/review", json={"assigned": True}).status_code == 404

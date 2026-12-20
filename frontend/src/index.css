@@ -13,6 +13,9 @@
 }
 
 .material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: 400;
+  font-feature-settings: "liga";
   display: inline-block;
   width: 1em;
   height: 1em;
@@ -23,3 +26,6 @@
   direction: ltr;
   vertical-align: middle;
 }
+
+[data-contrast="true"] .text-on-surface-variant { color: #f4fff6; }
+[data-contrast="true"] :focus-visible { outline: 3px solid #bbff95; outline-offset: 3px; }

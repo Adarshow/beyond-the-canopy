@@ -11,14 +11,15 @@ const toneBorder: Record<CardTone, string> = {
 
 interface CardProps {
   as?: ElementType;
+  role?: string;
   tone?: CardTone;
   padded?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-export function Card({ as: Tag = "article", tone = "default", padded = true, className = "", children }: CardProps) {
-  return <Tag className={`bg-surface-container border ${toneBorder[tone]} rounded-md ${padded ? "p-gutter-lg" : "overflow-hidden"} ${className}`}>{children}</Tag>;
+export function Card({ role, as: Tag = "article", tone = "default", padded = true, className = "", children }: CardProps) {
+  return <Tag role={role} className={`bg-surface-container border ${toneBorder[tone]} rounded-md ${padded ? "p-gutter-lg" : "overflow-hidden"} ${className}`}>{children}</Tag>;
 }
 
 interface CardHeaderProps {

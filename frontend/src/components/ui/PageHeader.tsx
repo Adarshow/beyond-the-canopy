@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Badge } from "./Badge";
 
 interface PageHeaderProps {
   title: string;
@@ -10,7 +9,7 @@ interface PageHeaderProps {
   inlineFrom?: "lg" | "xl";
 }
 
-export function PageHeader({ title, description, badge = <Badge variant="outline">Demo Data · Illustrative</Badge>, actions, inlineFrom = "lg" }: PageHeaderProps) {
+export function PageHeader({ title, description, badge, actions, inlineFrom = "lg" }: PageHeaderProps) {
   const layout = inlineFrom === "xl" ? "xl:flex-row xl:items-end" : "lg:flex-row lg:items-end";
   return (
     <section className={`flex flex-col ${layout} justify-between gap-gutter-lg`}>

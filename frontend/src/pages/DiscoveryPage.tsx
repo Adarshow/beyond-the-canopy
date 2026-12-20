@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { DemoClusterMap, LiveClusterMap } from "../components/discovery/ClusterMap";
+import { LiveClusterMap } from "../components/discovery/ClusterMap";
 import { RunNotice, type RunState } from "../components/analysis/RunNotice";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -12,7 +12,6 @@ import { useObservationDrawer } from "../hooks/useObservationDrawer";
 import { useTaxonomistQueue } from "../hooks/useReviewState";
 import { toneBorder, toneText } from "../lib/analysis";
 import { formatCount, formatScore } from "../lib/format";
-import { clusterQueueMock, discoveryCountsMock, selectedClusterMock } from "../mocks/discovery";
 import { DATA_CHANGED } from "../services/analysisRuns";
 import { api, ApiError, clearApiCache } from "../services/api";
 import { byPriority, clusterSummary, loadDiscovery, selectedCluster } from "../services/discoveryView";
@@ -102,7 +101,7 @@ function QueueCard({ item, selected, assigned, onReview }: { item: ClusterSummar
 export function DiscoveryPage() {
   const discovery = useAsync(loadDiscovery);
   const drawer = useObservationDrawer();
-  const [queue, toggleQueue] = useTaxonomistQueue();
+  const [queue, toggleQueue, reviewError] = useTaxonomistQueue();
   const [selectedId, setSelectedId] = useState<string>();
   const [run, setRun] = useState<RunState>({ phase: "idle" });
   const top = useRef<HTMLElement>(null);
@@ -116,7 +115,7 @@ export function DiscoveryPage() {
   const loadDetail = useCallback(() => (representative ? api.observation(representative) : Promise.resolve(null)), [representative]);
   const detail = useAsync(loadDetail);
 
-  const canRecompute = discovery.status === "ready" && (discovery.value.mode === "live" || discovery.value.apiOnline);
+  const canRecompute = discovery.status === "ready";
   const recompute = async () => {
     setRun({ phase: "running", message: "Recomputing novelty clusters from novel-candidate embeddings…" });
     try {
@@ -144,9 +143,9 @@ export function DiscoveryPage() {
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const unfamiliar = live ? live.clusters.reduce((sum, cluster) => sum + cluster.member_count, 0) + live.outliers.length : discoveryCountsMock.unfamiliar;
-  const cards = live ? ranked.map(clusterSummary) : clusterQueueMock;
-  const selectedView = live ? (active ? selectedCluster(active, detail.status === "ready" ? detail.value : null) : null) : selectedClusterMock;
+  const unfamiliar = live ? live.clusters.reduce((sum, cluster) => sum + cluster.member_count, 0) + live.outliers.length : 0;
+  const cards = live ? ranked.map(clusterSummary) : [];
+  const selectedView = live ? (active ? selectedCluster(active, detail.status === "ready" ? detail.value : null) : null) : null;
 
   return (
     <>
@@ -169,6 +168,8 @@ export function DiscoveryPage() {
         </div>
       </div>
 
+      {discovery.status === "error" && <Card role="alert">{discovery.error.message} <Button onClick={refresh}>Retry</Button></Card>}
+      {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={run} onDismiss={() => setRun({ phase: "idle" })} />
 
       <section ref={top} className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch scroll-mt-24">
@@ -179,7 +180,7 @@ export function DiscoveryPage() {
               <p className="font-body text-body-sm text-on-surface-variant">
                 {live
                   ? `2D PCA projection of ${active?.modality ?? live.outliers[0]?.modality ?? ""} novel-candidate embeddings`
-                  : "2D UMAP projection separating known taxa manifolds from unfamiliar outliers"}
+                  : "Projection of unfamiliar observations"}
               </p>
             </div>
             <span className="font-mono text-mono-sm text-lime-highlight">{formatCount(unfamiliar)} unfamiliar observations</span>
@@ -194,7 +195,7 @@ export function DiscoveryPage() {
               onSelect={setSelectedId}
             />
           ) : (
-            <DemoClusterMap />
+            <p>Cluster data unavailable.</p>
           )}
         </Card>
 
@@ -223,7 +224,7 @@ export function DiscoveryPage() {
         <header className="flex items-center justify-between gap-gutter-md">
           <h2 className="font-headline text-headline-md text-on-surface">Scientific Investigation Queue</h2>
           <span className="font-mono text-mono-sm text-on-surface-variant">
-            {live ? formatCount(cards.length) : discoveryCountsMock.activeClusters} active cluster{cards.length === 1 ? "" : "s"}
+            {formatCount(cards.length)} active cluster{cards.length === 1 ? "" : "s"}
           </span>
         </header>
         {discovery.status === "loading" ? (
@@ -240,7 +241,7 @@ export function DiscoveryPage() {
               <QueueCard
                 key={item.id}
                 item={item}
-                selected={live ? item.id === active?.cluster_id : item.id === selectedClusterMock.id}
+                selected={item.id === active?.cluster_id}
                 assigned={Boolean(live) && queue.includes(item.id)}
                 onReview={live ? () => review(item.id) : undefined}
               />
