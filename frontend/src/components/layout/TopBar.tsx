@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import avatar from "../../assets/images/avatar-meera-nair.png";
 import type { ScreenRoute } from "../../routes";
 import { Icon } from "../ui/Icon";
@@ -10,6 +11,8 @@ interface TopBarProps {
 
 export function TopBar({ route, systemStatus, onOpenMenu }: TopBarProps) {
   const searchLabel = route?.searchLabel ?? "Search observations";
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
 
   return (
     <header className="sticky top-0 z-20 bg-surface border-b border-outline px-gutter-lg lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
@@ -34,6 +37,19 @@ export function TopBar({ route, systemStatus, onOpenMenu }: TopBarProps) {
           <Icon name="search" className="text-headline-sm text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
+            value={query}
+            onChange={(event) => {
+              const value = event.target.value;
+              setParams(
+                (current) => {
+                  const next = new URLSearchParams(current);
+                  if (value) next.set("q", value);
+                  else next.delete("q");
+                  return next;
+                },
+                { replace: true },
+              );
+            }}
             placeholder={`${searchLabel}...`}
             aria-label={searchLabel}
             className="w-56 xl:w-64 pl-9 pr-3 py-1.5 rounded bg-surface-container border border-outline text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-0 focus-visible:ring-2 focus-visible:ring-primary"
