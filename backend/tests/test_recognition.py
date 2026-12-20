@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import config
-from app.data.audio_io import copy_ogg_without_skeleton, open_audio
+from app.data.audio_io import copy_ogg_without_skeleton, mp3_payload_offset, open_audio
+from app.data.importer import verify_media
 from app.data.schemas import Evidence
 from app.main import create_app
 from app.ml import audio_pipeline, embeddings, vision_pipeline
@@ -217,6 +218,28 @@ def test_public_audio_preserves_two_supported_species_in_same_window(recognition
     events = [event for event in result["events"] if event["type"] == "species"]
     assert {event["species_id"] for event in events} == {"taxon:pavo-cristatus", "taxon:turdus-merula"}
     assert all(event["start"] == 0 and event["end"] > 3 for event in events)
+
+
+def mp3_file(root, name="clip.mp3"):
+    path = root / name
+    samples = np.sin(np.arange(16000) * 0.1) * 0.2
+    soundfile.write(path, samples, 16000, format="MP3", subtype="MPEG_LAYER_III")
+    return path
+
+
+def test_mp3_decode_skips_leading_junk_and_verifies(tmp_path):
+    original = mp3_file(tmp_path)
+    payload = original.read_bytes()
+    assert mp3_payload_offset(payload) == 0
+    junked = tmp_path / "junk.mp3"
+    junked.write_bytes(b"JUNKJUNK" + payload)
+    assert mp3_payload_offset(junked.read_bytes()) == len(b"JUNKJUNK")
+    with open_audio(original) as decoded:
+        assert decoded.format == "MP3"
+        assert decoded.samplerate == 16000
+        assert len(decoded.read()) > 0
+    verify_media(original, "audio")
+    verify_media(junked, "audio")
 
 
 def test_ogg_skeleton_filter_preserves_audio_pages(tmp_path):

@@ -175,7 +175,7 @@ export function SpeciesRecognitionPage() {
             onFiles={choose}
             disabled={analysis.busy}
             title={modality === "image" ? "Upload image or audio clip" : "Upload audio clip or image"}
-            hint="JPG, PNG, WAV, FLAC supported"
+            hint="JPG, PNG, WEBP, WAV, MP3, FLAC supported"
           />
           <div className="flex justify-end">
             <InferenceModeSelect />

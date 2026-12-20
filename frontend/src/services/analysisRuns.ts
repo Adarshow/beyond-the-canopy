@@ -3,15 +3,42 @@ import type { AnalysisResponse, InferenceSource, Modality, Observation, Observat
 import type { DataSourceInfo } from "../types/overview";
 import { api, ApiError, clearApiCache } from "./api";
 
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp"];
+const AUDIO_EXTENSIONS = [".wav", ".flac", ".ogg", ".mp3", ".mpga", ".mp2", ".mpeg", ".aif", ".aiff"];
+const IMAGE_TYPES: Record<string, true> = {
+  "image/jpeg": true,
+  "image/png": true,
+  "image/webp": true,
+  "image/tiff": true,
+  "image/bmp": true,
+};
+const AUDIO_TYPES: Record<string, true> = {
+  "audio/wav": true,
+  "audio/x-wav": true,
+  "audio/wave": true,
+  "audio/flac": true,
+  "audio/ogg": true,
+  "audio/mpeg": true,
+  "audio/mp3": true,
+  "audio/x-mpeg": true,
+  "audio/mpeg3": true,
+  "audio/aiff": true,
+  "audio/x-aiff": true,
+};
+
 export const ACCEPT: Record<Modality, string> = {
-  image: ".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp",
-  audio: ".wav,.flac,.ogg,.mp3,.aif,.aiff",
+  image: [...IMAGE_EXTENSIONS, ...Object.keys(IMAGE_TYPES)].join(","),
+  audio: [...AUDIO_EXTENSIONS, ...Object.keys(AUDIO_TYPES)].join(","),
 };
 
 export function modalityOf(file: File): Modality | null {
-  const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-  if (ACCEPT.image.split(",").includes(extension)) return "image";
-  if (ACCEPT.audio.split(",").includes(extension)) return "audio";
+  const dot = file.name.lastIndexOf(".");
+  const extension = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+  if (IMAGE_EXTENSIONS.includes(extension)) return "image";
+  if (AUDIO_EXTENSIONS.includes(extension)) return "audio";
+  const type = file.type.toLowerCase();
+  if (IMAGE_TYPES[type]) return "image";
+  if (AUDIO_TYPES[type]) return "audio";
   return null;
 }
 

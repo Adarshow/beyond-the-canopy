@@ -187,6 +187,40 @@ def test_clustering_dashboard_and_persistence(environment):
         assert upload(restarted, "known").status_code == 403
 
 
+def mp3_bytes():
+    import numpy as np
+    import soundfile
+
+    output = io.BytesIO()
+    samples = (0.2 * np.sin(2 * np.pi * 440 * np.arange(16000) / 16000)).astype("float32")
+    soundfile.write(output, samples, 16000, format="MP3", subtype="MPEG_LAYER_III")
+    return output.getvalue()
+
+
+def test_mp3_upload_is_accepted(environment):
+    client, _, _ = environment
+    payload = mp3_bytes()
+    named = client.post(
+        "/api/observations/analyze",
+        files={"audio": ("field.mp3", payload, "audio/mpeg")},
+        data={"metadata": "{}", "mock_case": "known"},
+    )
+    assert named.status_code == 200, named.text
+    assert named.json()["modalities"]["audio"]["media_url"].endswith(".mp3")
+    unnamed = client.post(
+        "/api/observations/analyze",
+        files={"audio": ("recording", payload, "audio/mpeg")},
+        data={"metadata": "{}", "mock_case": "known"},
+    )
+    assert unnamed.status_code == 200, unnamed.text
+    alias = client.post(
+        "/api/observations/analyze",
+        files={"audio": ("field.mpga", payload, "audio/mpeg")},
+        data={"metadata": "{}", "mock_case": "known"},
+    )
+    assert alias.status_code == 200, alias.text
+
+
 def test_validation_and_health(environment):
     client, _, _ = environment
     assert client.get("/api/health").json() == {"status": "healthy"}
