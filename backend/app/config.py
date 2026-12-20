@@ -2,6 +2,21 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_env_file(path: Path = Path(__file__).resolve().parents[1] / ".env") -> None:
+    """Apply backend/.env unless the process already set the variable."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip())
+
+
+load_env_file()
 DATASETS = Path(os.getenv("OOTY_DATASETS_DIR", ROOT / "datasets")).resolve()
 ARTIFACTS = Path(os.getenv("OOTY_ARTIFACTS_DIR", ROOT / "artifacts")).resolve()
 DATABASE = Path(os.getenv("OOTY_DATABASE", ARTIFACTS / "ooty.sqlite3")).resolve()
