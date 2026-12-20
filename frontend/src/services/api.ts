@@ -1,4 +1,16 @@
-import type { AnalysisResponse, ClustersResponse, DashboardResponse, InvestigationEntry, Modality, Observation, ObservationDetail, Species } from "../types/api";
+import type {
+  AnalysisResponse,
+  ClustersResponse,
+  DashboardResponse,
+  EcologyResponse,
+  EvaluationReport,
+  ImportReport,
+  InvestigationEntry,
+  Modality,
+  Observation,
+  ObservationDetail,
+  Species,
+} from "../types/api";
 
 const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 const TIMEOUT_MS = 5000;
@@ -69,6 +81,9 @@ export const api = {
   observation: (id: string) => cachedRequest<ObservationDetail>(`/api/observations/${encodeURIComponent(id)}`),
   species: () => cachedRequest<Species[]>("/api/species"),
   clusters: () => cachedRequest<ClustersResponse>("/api/clusters"),
+  ecology: () => cachedRequest<EcologyResponse>("/api/ecology"),
+  evaluation: () => cachedRequest<EvaluationReport>("/api/evaluation"),
+  importDataset: () => request<ImportReport>("/api/dataset/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }, ANALYSIS_TIMEOUT_MS),
   rebuildClusters: () => request<ClustersResponse>("/api/clusters/rebuild", { method: "POST" }, ANALYSIS_TIMEOUT_MS),
   analyze: (form: FormData) => request<AnalysisResponse>("/api/observations/analyze", { method: "POST", body: form }, ANALYSIS_TIMEOUT_MS),
 };

@@ -184,3 +184,35 @@ export interface InvestigationEntry {
   priority: ApiPriority;
   reason: string;
 }
+
+export interface EcologyLocation {
+  observation_id: string;
+  latitude: number;
+  longitude: number;
+  site_id: string | null;
+}
+
+export interface EcologyResponse {
+  sites: Record<string, number>;
+  habitats: Record<string, number>;
+  hours_utc: Record<string, number>;
+  known_species_by_site: Record<string, Record<string, number>>;
+  locations: EcologyLocation[];
+  unusual_observation_ids: string[];
+}
+
+export interface ImportReport {
+  total_observations: number;
+  audio_files: number;
+  image_files: number;
+  unlabelled_observations: number;
+  duplicates_removed: number;
+  invalid_files: number;
+  errors: { location: string; error: string }[];
+}
+
+export interface EvaluationReport {
+  status?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
