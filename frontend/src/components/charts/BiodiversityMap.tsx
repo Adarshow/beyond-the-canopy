@@ -22,7 +22,7 @@ export function BiodiversityMap({ markers, layer, callout }: { markers: MapMarke
   const showNovel = layer !== "known";
   return (
     <div className="relative flex-1 min-h-[380px] rounded bg-surface-container-low border border-outline overflow-hidden">
-      <svg viewBox="0 0 800 440" className="w-full h-full block" role="img" aria-label="Biodiversity map of the Western Ghats region of India">
+      <svg viewBox="0 0 800 440" className="w-full h-full block" role="img" aria-label="Schematic of classified observation locations in the Western Ghats">
         <g
           style={{
             transform: `scale(${zoom})`,

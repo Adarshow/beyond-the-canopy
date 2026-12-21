@@ -14,7 +14,7 @@ from app.data.schemas import Evidence
 from app.intelligence.clustering import list_clusters
 from app.main import app
 
-LABELS = {"known", "novel_candidate", "noise", "ambiguous"}
+LABELS = ("known", "novel_candidate", "noise", "ambiguous")
 
 
 def binary_metrics(truth, predictions, positive):
@@ -37,7 +37,8 @@ def evaluate(truth, results, clusters, embeddings):
         else:
             samples.append((expected, result))
     if not samples:
-        return {"status": "unavailable", "sample_count": 0, "excluded_observation_ids": missing}
+        return {"status": "unavailable", "sample_count": 0, "requested_count": len(truth),
+                "coverage": 0, "excluded_observation_ids": missing}
     expected_status = [expected["status"] for expected, _ in samples]
     predictions = [result.status for _, result in samples]
     known = [
@@ -46,7 +47,8 @@ def evaluate(truth, results, clusters, embeddings):
     ]
     multimodal = [
         (expected, result) for expected, result in samples
-        if result.fusion.scope == "target" and all(view.available for view in result.modalities.values())
+        if result.fusion.scope == "target"
+        and all(result.modalities.get(kind) and result.modalities[kind].available for kind in ("audio", "image"))
     ]
     comparison = None
     if multimodal:
@@ -60,6 +62,17 @@ def evaluate(truth, results, clusters, embeddings):
             }.items()
         }
         comparison["sample_count"] = len(multimodal)
+        paired_known = [(row, result) for row, result in multimodal if row["status"] == "known"]
+        if paired_known:
+            comparison["known_species_accuracy"] = {}
+            for name in ("fusion", "audio", "image"):
+                predicted = [result.species if name == "fusion" else result.modalities[name].species
+                             for _, result in paired_known]
+                comparison["known_species_accuracy"][name] = accuracy_score(
+                    [row["species_id"] for row, _ in paired_known],
+                    [species.species_id if species else "" for species in predicted],
+                )
+            comparison["known_sample_count"] = len(paired_known)
     if known:
         species_truth, species_predicted = zip(*known)
         known_metrics = {
@@ -70,6 +83,8 @@ def evaluate(truth, results, clusters, embeddings):
     else:
         known_metrics = None
     usable = {result.observation_id for _, result in samples}
+    reference_novel = {key for key in usable if truth[key]["status"] == "novel_candidate"}
+    clustered_novel, clustered_non_novel = set(), set()
     spaces = defaultdict(list)
     purity_correct = purity_total = 0
     for cluster in clusters:
@@ -78,8 +93,12 @@ def evaluate(truth, results, clusters, embeddings):
         counts = Counter()
         for member in cluster["members"]:
             key = member["observation_id"]
-            if key not in usable or truth[key]["status"] != "novel_candidate":
+            if key not in usable:
                 continue
+            if key not in reference_novel:
+                clustered_non_novel.add(key)
+                continue
+            clustered_novel.add(key)
             if truth[key].get("species_id"):
                 counts[truth[key]["species_id"]] += 1
             if vector := embeddings.get((key, cluster["modality"])):
@@ -92,15 +111,27 @@ def evaluate(truth, results, clusters, embeddings):
         labels, vectors = zip(*points)
         if 1 < len(set(labels)) < len(labels):
             silhouettes[projection] = silhouette_score(np.asarray(vectors), labels, metric="cosine")
+    confusion = {actual: {predicted: 0 for predicted in LABELS} for actual in LABELS}
+    for actual, predicted in zip(expected_status, predictions, strict=True):
+        confusion[actual][predicted] += 1
+    end_to_end = sum(actual == predicted for actual, predicted in zip(expected_status, predictions)) / len(truth)
     return {
         "status": "completed", "sample_count": len(samples), "excluded_observation_ids": missing,
+        "requested_count": len(truth), "coverage": len(samples) / len(truth),
         "classification_accuracy": accuracy_score(expected_status, predictions),
+        "end_to_end_status_accuracy": end_to_end,
+        "status_macro_f1": f1_score(expected_status, predictions, labels=sorted(set(expected_status)), average="macro", zero_division=0),
+        "status_confusion": confusion,
         "known_species": known_metrics,
         "unknown_detection": binary_metrics(expected_status, predictions, "novel_candidate"),
         "noise_detection": binary_metrics(expected_status, predictions, "noise"),
         "multimodal_status_accuracy": comparison,
         "cluster_purity": purity_correct / purity_total if purity_total else None,
         "cluster_purity_sample_count": purity_total,
+        "cluster_novel_coverage": len(clustered_novel) / len(reference_novel) if reference_novel else None,
+        "cluster_novel_coverage_count": len(reference_novel),
+        "cluster_contamination": len(clustered_non_novel) / len(clustered_novel | clustered_non_novel)
+        if clustered_novel or clustered_non_novel else None,
         "silhouette_by_projection": silhouettes,
         "median_inference_ms": statistics.median(result.inference_ms for _, result in samples),
         "cohort_status_accuracy": {

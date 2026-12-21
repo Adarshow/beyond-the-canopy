@@ -7,7 +7,7 @@ from time import perf_counter
 
 from app.data.importer import canonical_species, label_key
 from app.data.schemas import (
-    AnalysisResponse, Evidence, ModalityView, Observation, Species, Thresholds,
+    AnalysisResponse, Evidence, Investigation, ModalityView, Observation, Species, Thresholds,
 )
 from app.intelligence.ecology import ecological_support
 from app.intelligence.fusion import fuse_evidence
@@ -142,6 +142,9 @@ def analyze_observation(
     source = "mixed" if len(sources) > 1 else next(iter(sources), "unavailable")
     same_target = item.same_target or len(paths) == 1
     fusion, candidates = fuse_evidence(processed, same_target, thresholds)
+    if len(processed) == 2 and same_target and fusion.agreement == "single_modality":
+        excluded = "audio" if fusion.audio_weight == 0 else "image"
+        explanation.append(f"{excluded.capitalize()} evidence had insufficient quality or was dominated by environmental noise. The other modality drives the target decision.")
     status, scores, reason = classify_observation(processed, fusion, candidates, thresholds)
     eligible = processed
     species = candidates[0] if status == "known" and candidates else None
@@ -169,13 +172,31 @@ def analyze_observation(
         eligible = [entry for entry in processed if unfamiliar_evidence(entry, thresholds)]
 
     ecology = ecological_support(item, species or (candidates[0] if candidates and status == "ambiguous" else None), references)
+    ecological_review = status == "known" and species is not None and len(ecology.strong_mismatches) >= 2
+    if ecological_review:
+        fields = ", ".join(ecology.strong_mismatches)
+        explanation.append(f"Reference records place this observation outside the documented {fields}. Verify the field metadata and species match.")
+        if (
+            (same_target or len(processed) == 1) and fusion.agreement != "supported"
+            and (scores.known_match < min(1, thresholds.known + .10) or scores.candidate_margin < thresholds.margin + .05)
+        ):
+            status = "ambiguous"
+            species, identified = None, []
+            reason = f"Ecological review: the borderline species match conflicts with multiple documented field conditions ({fields})."
     if fusion.biological_agreement:
         explanation.append("Both modalities provide quality-supported biological evidence for the linked target.")
     support = max(ecology.score or 0, float(fusion.biological_agreement))
+    investigation = (
+        Investigation(score=55, priority="review", reason=(
+            reason if status == "ambiguous" else f"Ecological review: check the {', '.join(ecology.strong_mismatches)} mismatch."
+        ))
+        if ecological_review
+        else investigation_priority(status, scores, reason, support=support)
+    )
     return AnalysisResponse(
         observation_id=item.id, event_id=item.event_id, status=status, species=species, identified_species=identified,
         candidates=candidates, scores=scores, modalities=views, ecology=ecology, fusion=fusion,
-        investigation=investigation_priority(status, scores, reason, support=support),
+        investigation=investigation,
         explanations=[reason, *explanation, *ecology.evidence],
         model_version="+".join(sorted(versions)) or "unavailable", inference_source=source,
         inference_ms=(perf_counter() - started) * 1000,

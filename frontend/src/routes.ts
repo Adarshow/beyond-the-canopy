@@ -13,6 +13,7 @@ export const screenRoutes: ScreenRoute[] = [
   { path: "/unknown-species-discovery", title: "Unknown Species Discovery", icon: "travel_explore", searchLabel: "Search novelty clusters" },
   { path: "/multimodal-intelligence", title: "Multimodal Intelligence", icon: "hub", searchLabel: "Search multimodal cases" },
   { path: "/ecological-intelligence", title: "Ecological Intelligence", icon: "forest", searchLabel: "Search habitats or corridors" },
+  { path: "/ghost-population", title: "Ghost Population", icon: "radar", searchLabel: "Search sites, species or guilds" },
   { path: "/data-explorer", title: "Data Explorer", icon: "dataset", searchLabel: "Search datasets" },
   { path: "/reports-insights", title: "Reports & Insights", icon: "lab_profile", searchLabel: "Search reports" },
 ];

@@ -4,7 +4,7 @@ import type { BarTone } from "../components/ui/DistributionBar";
 export type ObservationStatus = "known" | "novel_candidate" | "ambiguous" | "noise" | "pending";
 export type Priority = "high" | "medium" | "low" | "review";
 export type SourceKind = "camera" | "acoustic" | "multimodal";
-export type InvestigationReason = "novel" | "low_confidence" | "conflict";
+export type InvestigationReason = "novel" | "low_confidence" | "conflict" | "ecology";
 
 export interface Investigation {
   id: string;

@@ -23,7 +23,7 @@ FFT = 512
 MELS = 64
 WINDOW_SECONDS = 3.0
 STRIDE_SECONDS = 1.5
-PIPELINE_VERSION = "acoustic-v2"
+PIPELINE_VERSION = "acoustic-v3"
 PUBLIC_MIN_MATCH = 0.72
 PUBLIC_MIN_MARGIN = 0.12
 
@@ -89,6 +89,14 @@ def load_audio(path: Path, start: float = 0, end: float | None = None, *, rate: 
     mono = frames.mean(axis=1)
     mono -= mono.mean()
     rms = float(np.sqrt(np.mean(np.square(mono))))
+    if frames.shape[1] > 1:
+        centered = frames - frames.mean(axis=0)
+        channel_levels = np.sqrt(np.mean(np.square(centered), axis=0))
+        strongest = int(np.argmax(channel_levels))
+        if rms < .25 * channel_levels[strongest]:
+            mono = centered[:, strongest]
+            rms = float(channel_levels[strongest])
+            warnings.append("Channel cancellation reduced the mono mix. Analysis uses the strongest channel.")
     duration = len(mono) / sample_rate
     level = np.clip((20 * math.log10(max(rms, 1e-8)) + 65) / 31, 0, 1)
     quality = float(level * (1 - min(0.75, clipped * 4)) * min(1, duration / 0.8))
@@ -142,6 +150,7 @@ def intervals(duration: float):
 
 def window_features(audio: Audio, logmel: np.ndarray, flatness: np.ndarray, handle: str):
     birdnet = acoustic_species_model(handle, audio.rate)
+    local_taxonomy = bool(birdnet and reference_only())
     lite_path = os.getenv("OOTY_YAMNET_LITE_MODEL", "") if birdnet or not handle else ""
     lite = public_taxonomy.load_yamnet_lite(lite_path) if lite_path else None
     yamnet = pretrained.load_yamnet(handle) if handle and not birdnet else None
@@ -156,6 +165,8 @@ def window_features(audio: Audio, logmel: np.ndarray, flatness: np.ndarray, hand
         frame_end = max(frame_start + 1, math.ceil(end * RATE / HOP))
         if birdnet:
             vector, candidates, biological, noise, noise_label = birdnet.predict(samples)
+            if local_taxonomy:
+                candidates, biological = [], 0.0
             unfamiliar = None
             if lite:
                 broad_bio, environmental, environmental_label = lite.predict(samples[::audio.rate // RATE])
@@ -198,6 +209,10 @@ def acoustic_species_model(handle: str, rate: int):
     if rate == public_taxonomy.BIRDNET_LEGACY_RATE:
         return public_taxonomy.load_birdnet_legacy(handle)
     return None
+
+
+def reference_only() -> bool:
+    return os.getenv("OOTY_AUDIO_REFERENCE_ONLY", "").strip().lower() in {"1", "true", "yes"}
 
 
 def read_features(path: Path, space: str, start: float = 0, end: float | None = None):
@@ -269,7 +284,8 @@ def analyze_audio(file_path: str) -> dict:
     space, handle = encoder_config()
     lite_path = os.getenv("OOTY_YAMNET_LITE_MODEL", "") if not handle or space.startswith("birdnet-") else ""
     event_model = "-yamnet-lite" if lite_path else ""
-    version = f"{PIPELINE_VERSION}-{space}{event_model}-{catalogue.revision}"
+    mode = "-reference-only" if space.startswith("birdnet-") and reference_only() else ""
+    version = f"{PIPELINE_VERSION}-{space}{event_model}{mode}-{catalogue.revision}"
     key = embeddings.cache_key(
         version, handle, lite_path, os.getenv("OOTY_AUDIO_MAX_SECONDS", "120"),
         embeddings.media_digest(path),
@@ -281,13 +297,17 @@ def analyze_audio(file_path: str) -> dict:
     audio, logmel, flatness = read_features(path, space)
     using_birdnet = space.startswith("birdnet-")
     candidates, events = {}, []
+    has_sound_model = bool(handle or lite_path)
     clear_public_windows = defaultdict(list)
     representative = None
+    unfamiliar_vectors = []
     strongest_bio, strongest_noise = 0.0, 0.0
     for start, end, vector, biological, noise, noise_label, public, unfamiliar in window_features(audio, logmel, flatness, handle):
         match: Match = catalogue.match(space, vector)
         ref_bio, ref_noise, ref_label = reference_signal(match)
-        bio = max(biological, ref_bio)
+        # A weak species prototype match cannot override independent sound evidence.
+        use_reference_biology = not has_sound_model or biological >= .65 or (match.known >= .85 and noise < .75)
+        bio = max(biological, ref_bio) if use_reference_biology else biological
         if ref_noise > noise:
             noise, noise_label = ref_noise, ref_label
         strongest_bio, strongest_noise = max(strongest_bio, bio), max(strongest_noise, noise)
@@ -296,7 +316,8 @@ def analyze_audio(file_path: str) -> dict:
         ranked_window = public if use_public else match.candidates
         distance = None if use_public else match.distance
         top_score = ranked_window[0]["score"] if ranked_window else 0.0
-        supported_match = top_score if bio >= 0.50 and not (noise >= 0.75 and bio < 0.65) else 0
+        minimum_biology = .65 if has_sound_model and not use_public else .50
+        supported_match = top_score if bio >= minimum_biology and not (noise >= .75 and bio < .65) else 0
         rank = (supported_match >= PUBLIC_MIN_MATCH, max(supported_match, unfamiliar or 0), bio - 0.5 * noise)
         window = RepresentativeWindow(rank, vector, distance, use_public, ranked_window, unfamiliar if use_public else None)
         if representative is None or rank > representative.rank:
@@ -314,8 +335,11 @@ def analyze_audio(file_path: str) -> dict:
                     events.append({**period, "type": "species", "label": candidate["species_name"], **candidate})
         if noise >= 0.65 and noise_label:
             events.append({**period, "type": "noise", "label": noise_label, "score": noise})
-        if bio >= 0.65 and ((distance is not None and distance > 0.30) or (unfamiliar or 0) >= 0.60):
+        if bio >= .65 and supported_match < PUBLIC_MIN_MATCH and (noise < .75 or bio >= noise) and (
+            (distance is not None and distance > .30) or (unfamiliar or 0) >= .60
+        ):
             events.append({**period, "type": "unfamiliar", "label": "Unfamiliar biological sound", "score": bio})
+            unfamiliar_vectors.append(vector * bio)
 
     if not using_birdnet and not catalogue.has_wildlife(space):
         audio.warnings.append("No compatible wildlife audio prototypes are loaded.")
@@ -331,15 +355,20 @@ def analyze_audio(file_path: str) -> dict:
         # keep the headline candidate margin tied to the representative window.
         if using_birdnet or not ranked:
             ranked = representative.candidates[:5]
+    discovery_vector = representative.vector if representative else None
+    if unfamiliar_vectors and (not ranked or ranked[0]["score"] < PUBLIC_MIN_MATCH):
+        mean = np.mean(unfamiliar_vectors, axis=0)
+        if np.any(mean):
+            discovery_vector = embeddings.normalize(mean)
     result = {
         "modality": "audio", "status": "processed", "quality_score": audio.quality,
         "biological_score": strongest_bio, "noise_score": strongest_noise,
         "prototype_distance": representative.distance if representative is not None else None,
         "taxonomy_model": acoustic_species_model(handle, audio.rate).version
-        if using_birdnet and (representative is None or representative.uses_public_taxonomy) else None,
+        if using_birdnet and not mode and (representative is None or representative.uses_public_taxonomy) else None,
         "unfamiliar_score": representative.unfamiliar_score if representative else None,
-        "candidates": ranked, "embedding": representative.vector.tolist() if representative is not None else None,
-        "embedding_space": f"audio:{space}", "model_version": version, "events": merge_events(events),
+        "candidates": ranked, "embedding": discovery_vector.tolist() if discovery_vector is not None else None,
+        "embedding_space": f"audio:{space}{mode}:v3", "model_version": version, "events": merge_events(events),
         "warnings": audio.warnings, "assets": audio_assets(key, audio.samples, logmel),
     }
     embeddings.write_json(cache, result)

@@ -121,6 +121,7 @@ class Ecology(BaseModel):
     score: Score | None = None
     evidence: list[str] = Field(default_factory=list)
     reference_count: int = 0
+    strong_mismatches: list[str] = Field(default_factory=list)
 
 
 class Investigation(BaseModel):

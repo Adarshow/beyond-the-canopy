@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { RunNotice, type RunState } from "../components/analysis/RunNotice";
+import { EvaluationPanel, RehearsalPanel } from "../components/reports/ValidationPanels";
+import { SubmissionVerification } from "../components/reports/SubmissionVerification";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { DataTable, type Column } from "../components/ui/DataTable";
@@ -139,11 +141,9 @@ export function ReportsPage() {
         ))}
       </section>
 
-      <Card className="space-y-2">
-        <h2 className="font-headline text-headline-md">Held-out evaluation</h2>
-        {data.evaluation.status === "unavailable" ? <p>{data.evaluation.reason}</p> :
-          <details><summary>View measured metrics and coverage</summary><pre className="overflow-auto text-mono-sm">{JSON.stringify(data.evaluation, null, 2)}</pre></details>}
-      </Card>
+      <SubmissionVerification />
+      <RehearsalPanel data={data.rehearsal} />
+      <EvaluationPanel data={data.evaluation} />
       <Card className="flex flex-col gap-gutter-md">
         <header className="flex items-center justify-between">
           <h2 className="font-headline text-headline-md text-on-surface">Generated Report Archive</h2>

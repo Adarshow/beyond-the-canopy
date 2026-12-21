@@ -10,6 +10,7 @@ import type {
   Modality,
   Observation,
   ObservationDetail,
+  RehearsalReport,
   Species,
 } from "../types/api";
 
@@ -29,7 +30,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
@@ -114,8 +115,11 @@ export const api = {
   clusters: () => cachedRequest<ClustersResponse>("/api/clusters"),
   ecology: () => cachedRequest<EcologyResponse>("/api/ecology"),
   evaluation: () => cachedRequest<EvaluationReport>("/api/evaluation"),
+  rehearsal: () => cachedRequest<RehearsalReport>("/api/rehearsal"),
   importDataset: (source: {path?: string; manifest?: string; taxonomy?: string} = {}) => request<ImportReport>("/api/dataset/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(source) }, ANALYSIS_TIMEOUT_MS),
-  rebuildClusters: () => request<ClustersResponse>("/api/clusters/rebuild", { method: "POST" }, ANALYSIS_TIMEOUT_MS),
+  rebuildClusters: (distance = .15, minimumEvents = 3) => request<ClustersResponse>(
+    `/api/clusters/rebuild?eps=${distance}&min_samples=${minimumEvents}`, { method: "POST" }, ANALYSIS_TIMEOUT_MS,
+  ),
   analyze: (form: FormData) => request<AnalysisResponse>("/api/observations/analyze", { method: "POST", body: form }, ANALYSIS_TIMEOUT_MS),
 };
 

@@ -8,14 +8,16 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import config
-from app.api import analysis, clusters, dashboard, observations, reviews, settings
+from app.api import analysis, clusters, dashboard, ghost, judging, observations, reviews, settings
 from app.data.repository import Repository
 from app.data.schemas import Thresholds
+from app.ghost_population.service import GhostStore
 
 
 def create_app(
     database: Path = config.DATABASE, datasets: Path = config.DATASETS, artifacts: Path = config.ARTIFACTS,
     *, allow_mock: bool | None = None, thresholds: Thresholds | None = None,
+    ghost_datasets: Path = config.GHOST_DATASETS,
 ) -> FastAPI:
     artifacts, datasets = artifacts.resolve(), datasets.resolve()
     repository = Repository(database)
@@ -33,6 +35,7 @@ def create_app(
     app.state.media = artifacts / "media"
     app.state.embeddings = artifacts / "embeddings"
     app.state.allow_mock = bool(allow_mock)
+    app.state.ghost = GhostStore(ghost_datasets.resolve(), artifacts)
     app.state.thresholds = thresholds or Thresholds.model_validate_json(os.getenv("OOTY_THRESHOLDS", "{}"))
     app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
     app.include_router(reviews.router, prefix="/api", tags=["Review"])
@@ -41,6 +44,8 @@ def create_app(
     app.include_router(observations.router, prefix="/api", tags=["Observations"])
     app.include_router(dashboard.router, prefix="/api", tags=["Dashboard"])
     app.include_router(clusters.router, prefix="/api", tags=["Discovery"])
+    app.include_router(ghost.router, prefix="/api/ghost", tags=["Ghost Population"])
+    app.include_router(judging.router, prefix="/api", tags=["Judging"])
     app.mount("/media", StaticFiles(directory=app.state.media, check_dir=False), name="media")
 
     @app.get("/api/health")

@@ -15,6 +15,7 @@ def classify_observation(
     evidence: list[Evidence], fusion: Fusion, candidates: list[Candidate], thresholds: Thresholds
 ) -> tuple[Status, Scores, str]:
     weights = {"audio": fusion.audio_weight, "image": fusion.image_weight}
+    evidence = [item for item in evidence if weights[item.modality] > 0]
     quality = sum(weights[item.modality] * item.quality_score for item in evidence)
     biological = sum(weights[item.modality] * item.biological_score for item in evidence)
     noise = sum(weights[item.modality] * item.noise_score for item in evidence)

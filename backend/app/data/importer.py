@@ -158,7 +158,8 @@ def import_dataset(repository: data.Repository, datasets: Path, request: ImportR
                     species_id = row["species_id"]
                 else:
                     species_id = "SP-" + hashlib.sha256(label_key(label).encode()).hexdigest()[:16]
-                entry = Species(species_id=species_id, species_name=row.get("species_name", label))
+                entry = Species(species_id=species_id, species_name=row.get("species_name", label),
+                                scientific_name=row.get("scientific_name"))
             item = Observation(
                 id=first(row, "observation_id", "id") or f"OBS-{digest[:24]}",
                 event_id=row.get("event_id"), modality=modality,

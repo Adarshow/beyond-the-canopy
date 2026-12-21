@@ -11,7 +11,7 @@ interface TopBarProps {
 
 export function TopBar({ route, systemStatus, onOpenMenu }: TopBarProps) {
   const [name] = useLocalState("btc.researcher", "Researcher");
-  const searchable = ["/reports-insights", "/ecological-intelligence", "/data-explorer"].includes(route?.path ?? "");
+  const searchable = ["/reports-insights", "/ecological-intelligence", "/data-explorer", "/ghost-population"].includes(route?.path ?? "");
   const searchLabel = route?.searchLabel ?? "Search observations";
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";

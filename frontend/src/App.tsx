@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { lazy, Suspense, type ComponentType } from "react";
 import { Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { AcousticPage } from "./pages/AcousticPage";
@@ -14,6 +14,16 @@ import { ReportsPage } from "./pages/ReportsPage";
 import { SpeciesRecognitionPage } from "./pages/SpeciesRecognitionPage";
 import { allRoutes } from "./routes";
 
+const GhostPopulationPage = lazy(() => import("./pages/GhostPopulationPage"));
+
+function GhostPopulationRoute() {
+  return (
+    <Suspense fallback={<p role="status" className="text-on-surface-variant">Loading Ghost Population…</p>}>
+      <GhostPopulationPage />
+    </Suspense>
+  );
+}
+
 const pages: Record<string, ComponentType> = {
   "/settings": SettingsPage,
   "/species-recognition": SpeciesRecognitionPage,
@@ -22,6 +32,7 @@ const pages: Record<string, ComponentType> = {
   "/unknown-species-discovery": DiscoveryPage,
   "/multimodal-intelligence": MultimodalPage,
   "/ecological-intelligence": EcologicalPage,
+  "/ghost-population": GhostPopulationRoute,
   "/data-explorer": DataExplorerPage,
   "/reports-insights": ReportsPage,
 };

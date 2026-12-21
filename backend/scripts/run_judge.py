@@ -71,6 +71,9 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Load all local weights without starting the server.")
     mode.add_argument("--batch", action="store_true", help="Analyse imported observations and rebuild clusters.")
+    mode.add_argument("--rehearse", action="store_true", help="Run isolated public-media and local-catalogue checks.")
+    parser.add_argument("--rehearsal-media", type=Path, default=config.DATASETS / "public-rehearsal",
+                        help="Directory containing the public rehearsal media.")
     parser.add_argument("--limit", type=int, help="Maximum number of observations for --batch.")
     parser.add_argument("--force", action="store_true", help="Repeat previously successful analyses during --batch.")
     audio_mode = parser.add_mutually_exclusive_group()
@@ -89,6 +92,13 @@ def main() -> int:
         warm_models()
     except (ImportError, OSError, RuntimeError, ValueError) as error:
         parser.exit(1, f"Evaluation profile could not start. {error}\n")
+    if args.rehearse:
+        from scripts.rehearse import run
+
+        try:
+            return run(args.rehearsal_media.resolve())
+        except (OSError, ValueError) as error:
+            parser.exit(1, f"Rehearsal could not run. {error}\n")
     if args.batch:
         from scripts.analyze_dataset import main as analyze_dataset
 

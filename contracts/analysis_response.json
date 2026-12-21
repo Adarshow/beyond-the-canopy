@@ -93,6 +93,13 @@
           "default": 0,
           "title": "Reference Count",
           "type": "integer"
+        },
+        "strong_mismatches": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Strong Mismatches",
+          "type": "array"
         }
       },
       "title": "Ecology",

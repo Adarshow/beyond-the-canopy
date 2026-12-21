@@ -66,7 +66,7 @@ def investigations(request: Request, source: Source | None = None):
             "status": result.status, "inference_source": result.inference_source,
             **result.investigation.model_dump(),
         }
-        for result in results.values() if result.status in ("novel_candidate", "ambiguous")
+        for result in results.values() if result.status == "novel_candidate" or result.investigation.priority == "review"
     ]
     queue.extend({
         "observation_id": None, "cluster_id": cluster["cluster_id"], "status": "novel_candidate",
@@ -91,10 +91,18 @@ def ecology(request: Request, source: Source | None = None):
 
 @router.get("/evaluation")
 def evaluation(request: Request):
-    path = request.app.state.artifacts / "evaluation.json"
+    return stored_report(request.app.state.artifacts / "evaluation.json", "No held-out evaluation report has been generated.")
+
+
+@router.get("/rehearsal")
+def rehearsal(request: Request):
+    return stored_report(request.app.state.artifacts / "rehearsal.json", "Run the offline public-media rehearsal to produce this report.")
+
+
+def stored_report(path, unavailable):
     if not path.is_file():
-        return {"status": "unavailable", "reason": "No held-out evaluation report has been generated."}
+        return {"status": "unavailable", "reason": unavailable}
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        raise HTTPException(500, "The evaluation report could not be read.") from error
+        raise HTTPException(500, "The analysis report could not be read.") from error

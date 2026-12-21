@@ -16,15 +16,23 @@ def ecological_support(
     ]
     checks = []
     evidence = []
+    strong_mismatches = []
+
+    def independent(items):
+        return len({("event", item.event_id) if item.event_id else ("observation", item.id) for item in items})
+
     for field, title in (("site_id", "site"), ("habitat", "habitat"), ("season", "season"), ("conditions", "conditions")):
         value = getattr(observation, field)
         if not value:
             continue
-        values = [getattr(item, field).strip().casefold() for item in history if getattr(item, field)]
+        comparable = [item for item in history if getattr(item, field)]
+        values = [getattr(item, field).strip().casefold() for item in comparable]
         if values:
             matches = values.count(value.strip().casefold())
             checks.append(matches > 0)
             evidence.append(f"{matches} of {len(values)} reference records with {title} metadata match {value}.")
+            if field in {"habitat", "season"} and not matches and independent(comparable) >= 3:
+                strong_mismatches.append(title)
     if observation.timestamp:
         hours = [item.timestamp.hour for item in history if item.timestamp]
         if hours:
@@ -33,11 +41,14 @@ def ecological_support(
             checks.append(matches > 0)
             evidence.append(f"{matches} of {len(hours)} timestamped records fall within two hours of {hour:02d}:00 UTC.")
     if observation.elevation is not None:
-        elevations = [item.elevation for item in history if item.elevation is not None]
+        comparable = [item for item in history if item.elevation is not None]
+        elevations = [item.elevation for item in comparable]
         if len(elevations) >= 2:
             lower, upper = min(elevations), max(elevations)
             checks.append(lower <= observation.elevation <= upper)
             evidence.append(f"Observed elevation {observation.elevation:g} m compared with recorded range {lower:g} to {upper:g} m.")
+            if independent(comparable) >= 3 and not lower - 100 <= observation.elevation <= upper + 100:
+                strong_mismatches.append("elevation")
     if observation.latitude is not None and observation.longitude is not None:
         positions = [(item.latitude, item.longitude) for item in history if item.latitude is not None and item.longitude is not None]
         if len(positions) >= 2:
@@ -56,7 +67,8 @@ def ecological_support(
     score = sum(checks) / len(checks)
     return Ecology(
         habitat=observation.habitat, score=score, reference_count=len(history), evidence=evidence,
-        support="supported" if score >= 0.5 else "unusual",
+        strong_mismatches=strong_mismatches,
+        support="supported" if score >= 0.5 and len(strong_mismatches) < 2 else "unusual",
     )
 
 

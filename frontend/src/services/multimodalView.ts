@@ -103,7 +103,7 @@ export function multimodalFromAnalysis(observation: Observation, analysis: Analy
     audio: audioColumn(audio),
     visual: visualColumn(image, observation, localImage),
     ecology: {
-      prior: `Prior: ${formatScore(ecology.score)}`,
+      prior: `Field compatibility ${formatScore(ecology.score)}`,
       tiles: [
         { label: "Elevation", value: observation.elevation != null ? `${formatCount(Math.round(observation.elevation))} m` : "—", mono: true },
         { label: "Time", value: formatClock(observation.timestamp), mono: true },

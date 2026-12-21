@@ -99,7 +99,7 @@ export interface AnalysisResponse {
     scope: "event" | "target";
   };
   modalities: Partial<Record<Modality, ModalityView>>;
-  ecology: { habitat: string | null; support: "supported" | "unusual" | "insufficient_data"; score: number | null; evidence: string[]; reference_count: number };
+  ecology: { habitat: string | null; support: "supported" | "unusual" | "insufficient_data"; score: number | null; evidence: string[]; reference_count: number; strong_mismatches?: string[] };
   cluster_id: string | null;
   cluster_ids: string[];
   investigation: { score: number; priority: ApiPriority; reason: string };
@@ -215,5 +215,37 @@ export interface ImportReport {
 export interface EvaluationReport {
   status?: string;
   reason?: string;
+  sample_count?: number;
+  requested_count?: number;
+  classification_accuracy?: number;
+  end_to_end_status_accuracy?: number;
+  known_species?: { accuracy: number; macro_f1: number; support: number } | null;
+  unknown_detection?: { precision: number; recall: number; f1: number; support: number } | null;
+  noise_detection?: { precision: number; recall: number; f1: number; support: number } | null;
+  cluster_purity?: number | null;
+  cluster_novel_coverage?: number | null;
+  status_confusion?: Record<ApiStatus, Record<ApiStatus, number>>;
   [key: string]: unknown;
 }
+
+export interface RehearsalCase {
+  case: string;
+  cohort: string;
+  expected: string;
+  observed: ApiStatus;
+  species: string | null;
+  passed: boolean;
+  inference_ms: number;
+  model: string;
+  note: string | null;
+}
+
+export type RehearsalReport =
+  | { status: "unavailable"; reason: string }
+  | {
+    status: "completed";
+    core_passed: number;
+    core_cases: number;
+    cases: RehearsalCase[];
+    clustering: Array<{ epsilon: number; minimum_events: number; clusters: number; outliers: number; largest_cluster_events: number }>;
+  };

@@ -56,7 +56,8 @@ function weeklyTrend(trends: Record<string, number>): { trend: TrendPoint[]; del
 
 function toInvestigation(entry: InvestigationEntry, byId: Map<string, Observation>): Investigation {
   const observation = entry.observation_id ? byId.get(entry.observation_id) : undefined;
-  const reason = /conflict/i.test(entry.reason) ? "conflict" : entry.status === "ambiguous" ? "low_confidence" : "novel";
+  const reason = /^ecological review/i.test(entry.reason) ? "ecology"
+    : /different species|^conflict/i.test(entry.reason) ? "conflict" : entry.status === "ambiguous" ? "low_confidence" : "novel";
   const title = entry.observation_id
     ? `${observation ? modalityTitle[observation.modality] : "Observation"} Observation ${shortId(entry.observation_id)}`
     : `Recurring Cluster ${shortId(entry.cluster_id ?? "")}`;
@@ -201,7 +202,7 @@ export async function loadOverview(): Promise<OverviewResult> {
       },
     ],
     map: {
-      subtitle: `Western Ghats Biosphere · ${formatCount(dashboard.geographic_trends.length)} geotagged observations · ${formatCount(sites)} sites${outside ? ` · ${formatCount(outside)} outside map extent` : ""}`,
+      subtitle: `Western Ghats schematic · ${formatCount(dashboard.geographic_trends.length)} geotagged observations · ${formatCount(sites)} sites${outside ? ` · ${formatCount(outside)} outside map extent` : ""}`,
       markers,
       callout,
     },

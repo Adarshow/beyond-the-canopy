@@ -4,6 +4,10 @@ The API is rooted at `/api`. FastAPI serves Swagger UI at `/docs` and the OpenAP
 
 The blind evaluation profile can identify species from a published taxonomy without project references. In that mode `taxonomy_model` names the classifier, `scientific_name` allows cross-modal taxon matching, and `prototype_distance` stays null when no local distance was measured. `unfamiliar_score` represents weak species coverage supported by independent biological evidence.
 
+Target-level fusion gives zero weight to unusable modalities when another modality provides usable biological evidence. All processed evidence remains in `modalities` for review. The `ecology.strong_mismatches` array identifies habitat, season, or elevation discrepancies supported by at least three independent labelled reference events per field. Two discrepancies can move a borderline match to review.
+
+The offline public rehearsal is available at `GET /api/rehearsal` after running `scripts.run_judge --rehearse`. It reports public examples, controlled stress probes, and local-reference holdout results. `GET /api/evaluation` serves the separately supplied held-out media evaluation.
+
 | Method | Endpoint | Request or response |
 |---|---|---|
 | GET | `/api/health` | Health status |
@@ -44,3 +48,31 @@ From `backend/`, run `python -m scripts.analyze_dataset` to analyse imported med
 GET /api/settings returns the configured encoders and decision floor. POST /api/settings accepts a numeric known threshold. Updates persist in the workspace database and apply to subsequent inference.
 
 GET /api/reviews lists observation decisions and queued clusters. POST /api/observations/{id}/review accepts a decision (verified, flagged, count_confirmed or split) or null to clear it. POST /api/clusters/{id}/review accepts an assigned boolean.
+
+## Ghost Population
+
+The bonus mission endpoints share a cached analysis derived from the six mission CSVs. The first request may build the cache. A missing input folder returns 503. Conflicting keys or invalid joins return 422. All routes below use the `/api/ghost` prefix.
+
+| GET path | Response |
+| --- | --- |
+| `/dashboard` | Overview, audit, coverage, trends, attribution, evaluation and default field plan. |
+| `/overview` | Panel and alert counts, with regional utility ranking. |
+| `/data-quality` | Source and unique counts, missing or invalid fields, and eligibility totals. |
+| `/coverage` | Uptime by region, wave, split and modality, with active and scheduled minutes. |
+| `/trends` | Detected and expected richness by region, wave and split. |
+| `/attribution` | Change in modeled detected richness under W0 and later monitoring regimes. |
+| `/occupancy` | Site–species cases with four wave records. Filter by `split`, `region`, `site_id`, `species_id`, `guild` or `classification`. Set `compact=true` for a smaller case index. |
+| `/investigations` | Cases sorted by utility. Filters include `split` (default BLIND) and `region`. |
+| `/evidence/{site_id}/{species_id}/{wave}` | Full case and survey ledger for the requested wave. |
+| `/verification-plan?budget=30` | Exact allocation for budgets from 0 to 30. Repeat `required` and `excluded` for BLIND-site constraints. An infeasible scenario returns its minimum budget or blocked regions. A feasible scenario includes its change from the budget-only optimum and calibrated survey options. |
+| `/verification-sites` | Eligible BLIND site IDs, regions and audit costs. |
+| `/evaluation` | Region-stratified CAL folds, held-out and pooled metrics, and detector calibration. |
+| `/exports/occupancy.csv` | All occupancy estimates, or only the supplied `split`. |
+| `/exports/verification-plan.csv?budget=30` | CSV for a feasible plan. Pass the same repeated site constraints used for the plan. |
+| `/exports/mission.zip` | Complete analysis package with the default plan. |
+
+Probabilities use the interval [0, 1]. A missing detector rate or unavailable reference value is `null`. Occupancy remains estimated for waves without eligible detector evidence.
+
+## Submission verification
+
+`GET /api/judging` returns the versioned review manifest. It includes the run fingerprint and runtime versions, structural check outcomes and evidence, the independently computed budget frontier, CAL comparison metrics, and the status of the public-media rehearsal. `GET /api/judging/export` downloads the same JSON. The offline `scripts.verify_submission` command generates it without a running server.

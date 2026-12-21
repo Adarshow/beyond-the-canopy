@@ -20,6 +20,7 @@ export const reasonText: Record<InvestigationReason, string> = {
   novel: "text-lime-highlight",
   low_confidence: "text-warning",
   conflict: "text-error",
+  ecology: "text-warning",
 };
 
 export const statusText: Record<ObservationStatus, string> = {

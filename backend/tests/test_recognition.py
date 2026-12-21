@@ -264,6 +264,18 @@ def test_ogg_skeleton_filter_preserves_audio_pages(tmp_path):
         assert len(decoded.read()) == len(samples)
 
 
+def test_audio_keeps_signal_when_stereo_channels_cancel(tmp_path):
+    from app.ml.audio_pipeline import load_audio
+
+    path = tmp_path / "phase-inverted.wav"
+    samples = .3 * np.sin(np.arange(16000) * (2 * np.pi * 440 / 16000))
+    soundfile.write(path, np.column_stack([samples, -samples]), 16000)
+    result = load_audio(path)
+    assert result.quality > .9
+    assert np.max(np.abs(result.samples)) > .9
+    assert any("cancellation" in warning for warning in result.warnings)
+
+
 def test_yamnet_separates_acoustic_classes_from_species(recognition_root, monkeypatch):
     monkeypatch.setenv("OOTY_AUDIO_ENCODER", "yamnet")
 

@@ -50,12 +50,13 @@ export function archiveGeneratedReport(kind: ReportKind, title: string, scope: s
 }
 
 export async function loadReports(): Promise<ReportsResult> {
-  const [dashboard, investigations, observations, species, evaluation] = await Promise.all([
+  const [dashboard, investigations, observations, species, evaluation, rehearsal] = await Promise.all([
     api.dashboard(),
     api.investigations(),
     api.observations(),
     api.species(),
     api.evaluation(),
+    api.rehearsal(),
   ]);
 
   const catalogue = new Map(species.map((item) => [item.species_id, item]));
@@ -114,7 +115,7 @@ export async function loadReports(): Promise<ReportsResult> {
         },
       ],
       archive: readArchive(),
-      evaluation,
+      evaluation, rehearsal,
       csv: {
         biodiversity: { filename: "biodiversity-summary.csv", header: ["metric", "value"], rows: biodiversityRows },
         species: { filename: "species-audit.csv", header: ["species_id", "species_name", "count"], rows: speciesRows },

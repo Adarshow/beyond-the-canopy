@@ -31,6 +31,7 @@ const reviewRoute: Record<Investigation["reason"], string> = {
   novel: "/unknown-species-discovery",
   low_confidence: "/camera-trap-analysis",
   conflict: "/multimodal-intelligence",
+  ecology: "/ecological-intelligence",
 };
 
 const title = "Biodiversity Intelligence";
@@ -104,6 +105,19 @@ export function OverviewPage() {
           </>
         }
       />
+
+      <Card className="grid sm:grid-cols-2 gap-gutter-lg">
+        <Link to="/ghost-population" className="group flex items-start gap-gutter-md min-w-0">
+          <Icon name="radar" className="text-primary text-headline-md mt-0.5" />
+          <div><h2 className="font-headline text-headline-md group-hover:text-primary">Ghost Population</h2>
+            <p className="text-body-sm text-on-surface-variant">Compare raw detections with modeled occupancy and inspect the field verification plan.</p></div>
+        </Link>
+        <Link to="/reports-insights" className="group flex items-start gap-gutter-md min-w-0">
+          <Icon name="fact_check" className="text-primary text-headline-md mt-0.5" />
+          <div><h2 className="font-headline text-headline-md group-hover:text-primary">Model validation</h2>
+            <p className="text-body-sm text-on-surface-variant">Review the offline media rehearsal and any held-out recognition results.</p></div>
+        </Link>
+      </Card>
 
       <section aria-label="Key Performance Metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-lg items-stretch">
         {data.metrics.map((metric) => (

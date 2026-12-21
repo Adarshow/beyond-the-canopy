@@ -58,3 +58,15 @@ def test_higher_taxa_and_humans_do_not_become_species_predictions():
     })
     assert candidates == []
     assert (biological, environmental, strongest) == (0.6, 0.3, 0.0)
+
+
+def test_target_fusion_filters_noise_but_keeps_biological_conflict():
+    peafowl = taxon_candidate("Pavo cristatus", "Indian Peafowl", 0.92)
+    cat = taxon_candidate("Felis catus", "Domestic Cat", 0.92)
+    clear = evidence("image", [peafowl])
+    noisy = evidence("audio", [cat], biological_score=0.15, noise_score=0.94, prototype_distance=0.9)
+    fusion, (status, scores, _) = decision([clear, noisy])
+    assert status == "known" and scores.prototype_distance is None
+    assert fusion.agreement == "single_modality" and fusion.image_weight == 1
+    fusion, (status, _, _) = decision([clear, evidence("audio", [cat])])
+    assert status == "ambiguous" and fusion.conflicting_evidence

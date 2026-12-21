@@ -12,7 +12,7 @@ from pydantic import BaseModel, ValidationError
 from app.api.settings import active_thresholds
 from app.config import MAX_UPLOAD_BYTES
 from app.data import repository as data
-from app.data.importer import upload_suffix, verify_media
+from app.data.importer import label_key, upload_suffix, verify_media
 from app.data.schemas import AnalysisResponse, Identifier, Metadata, Observation
 from app.services.analysis_service import analyze_observation
 
@@ -140,10 +140,22 @@ def analyze_event(request: Request, event_id: str, pair: EventPair, mock_case: M
         }
         references, catalogue = data.observations(connection), data.species_catalogue(connection)
     digest = hashlib.sha256(json.dumps([event_id, audio.id, image.id]).encode()).hexdigest()[:24]
-    shared = {
-        field: getattr(audio, field) if getattr(audio, field) == getattr(image, field) else None
-        for field in ("site_id", "habitat", "timestamp", "latitude", "longitude", "elevation", "season", "conditions")
-    }
+    shared, mismatched = {}, []
+    for field in ("site_id", "habitat", "timestamp", "elevation", "season", "conditions"):
+        left, right = getattr(audio, field), getattr(image, field)
+        if left is None or right is None or left == right or (
+            isinstance(left, str) and isinstance(right, str) and label_key(left) == label_key(right)
+        ):
+            shared[field] = right if left is None else left
+        else:
+            mismatched.append(field.replace("_", " "))
+    # Coordinates describe a location together. Never create a point from different observations.
+    coordinates = {(entry.latitude, entry.longitude) for entry in (audio, image)
+                   if entry.latitude is not None and entry.longitude is not None}
+    if len(coordinates) == 1:
+        shared["latitude"], shared["longitude"] = coordinates.pop()
+    elif coordinates:
+        mismatched.append("coordinates")
     item = Observation(
         id=f"OBS-E-{digest}", event_id=event_id, modality="multimodal", same_target=pair.same_target,
         media={
@@ -155,11 +167,13 @@ def analyze_event(request: Request, event_id: str, pair: EventPair, mock_case: M
     result, evidence = analyze_observation(
         item, paths, references, catalogue, state.embeddings, active_thresholds(state), mock_case,
     )
+    if mismatched:
+        result.explanations.append(f"Linked records disagree on {', '.join(mismatched)}. These fields were excluded from event context.")
     with state.repository.session(write=True) as connection:
         previous = data.observation(connection, item.id)
         if previous is None:
             data.add_observation(connection, item, paths)
         else:
-            item = previous.model_copy(update={"same_target": pair.same_target})
+            item = item.model_copy(update={"created_at": previous.created_at})
         data.put_analysis(connection, item, result, evidence)
     return result

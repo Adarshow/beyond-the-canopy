@@ -1,6 +1,7 @@
 import hashlib
 import json
 from collections import Counter, defaultdict
+from pathlib import Path
 
 import numpy as np
 from sklearn.cluster import DBSCAN
@@ -16,17 +17,27 @@ def groups(connection, *, eps: float, min_samples: int) -> tuple[list[dict], lis
     results = {item.observation_id: item for item in data.analyses(connection)}
     spaces = defaultdict(list)
     seen_media = set()
-    for row in connection.execute("""
+    content_digests = {}
+    rows = connection.execute("""
         SELECT embeddings.*, path, digest FROM embeddings
         JOIN media_files USING (observation_id, modality)
-        ORDER BY digest IS NULL, observation_id
-    """):
+    """)
+    for row in sorted(rows, key=lambda r: (items[r["observation_id"]].created_at, r["observation_id"], r["modality"])):
         result = results[row["observation_id"]]
         if result.status != "novel_candidate":
             continue
         evidence = Evidence.model_validate_json(row["evidence"])
         key = (evidence.modality, evidence.source, evidence.embedding_space or evidence.model_version, len(evidence.embedding))
-        media = (key, row["path"])
+        path = row["path"]
+        if path not in content_digests:
+            content_digests[path] = row["digest"]
+            if content_digests[path] is None:
+                try:
+                    with Path(path).open("rb") as handle:
+                        content_digests[path] = hashlib.file_digest(handle, "sha256").hexdigest()
+                except OSError:
+                    content_digests[path] = path
+        media = (key, content_digests[path])
         if media in seen_media:
             continue
         seen_media.add(media)
@@ -55,18 +66,20 @@ def groups(connection, *, eps: float, min_samples: int) -> tuple[list[dict], lis
                 "timestamp": item.timestamp.isoformat() if item.timestamp else None,
             }
             labels_to_members[int(labels[index])].append(member)
-        outliers.extend(
-            {**member, "modality": modality, "inference_source": source, "projection_id": projection_id}
-            for member in labels_to_members.pop(-1, [])
-        )
-        for members in labels_to_members.values():
+        for label, members in labels_to_members.items():
             ids = [member["observation_id"] for member in members]
-            digest = hashlib.sha256(json.dumps([projection_id, ids]).encode()).hexdigest()[:16]
-            cluster_id = f"BIO-{modality[0].upper()}{digest}"
             events = {
                 ("event", items[key].event_id) if items[key].event_id else ("observation", key)
                 for key in ids
             }
+            if label == -1 or len(events) < min_samples:
+                outliers.extend(
+                    {**member, "modality": modality, "inference_source": source, "projection_id": projection_id}
+                    for member in members
+                )
+                continue
+            digest = hashlib.sha256(json.dumps([projection_id, sorted(ids)]).encode()).hexdigest()[:16]
+            cluster_id = f"BIO-{modality[0].upper()}{digest}"
             dates = Counter(
                 items[key].timestamp.date().isoformat() for key in ids if items[key].timestamp
             )

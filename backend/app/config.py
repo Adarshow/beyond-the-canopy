@@ -18,6 +18,7 @@ def load_env_file(path: Path = Path(__file__).resolve().parents[1] / ".env") -> 
 
 load_env_file()
 DATASETS = Path(os.getenv("OOTY_DATASETS_DIR", ROOT / "datasets")).resolve()
+GHOST_DATASETS = Path(os.getenv("OOTY_GHOST_DATASETS_DIR", ROOT / "PS2_THE_GHOST_POPULATION_Datasets_Final")).resolve()
 ARTIFACTS = Path(os.getenv("OOTY_ARTIFACTS_DIR", ROOT / "artifacts")).resolve()
 DATABASE = Path(os.getenv("OOTY_DATABASE", ARTIFACTS / "ooty.sqlite3")).resolve()
 MEDIA = ARTIFACTS / "media"

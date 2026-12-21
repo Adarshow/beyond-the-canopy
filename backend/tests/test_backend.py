@@ -21,9 +21,9 @@ def audio_bytes(index=1):
     return output.getvalue()
 
 
-def image_bytes():
+def image_bytes(index=1):
     output = io.BytesIO()
-    Image.new("RGB", (12, 12), color="blue").save(output, "PNG")
+    Image.new("RGB", (12, 12), color=(index, 0, 255)).save(output, "PNG")
     return output.getvalue()
 
 
@@ -39,7 +39,7 @@ def environment(tmp_path):
 def upload(client, case=None, index=1, *, image=False, **metadata):
     files = {"audio": ("recording.wav", audio_bytes(index), "audio/wav")}
     if image:
-        files["image"] = ("trap.png", image_bytes(), "image/png")
+        files["image"] = ("trap.png", image_bytes(index), "image/png")
     fields = {"metadata": json.dumps(metadata)}
     if case:
         fields["mock_case"] = case
@@ -115,6 +115,9 @@ def test_import_deduplication_and_matching(environment):
     )
     assert pair.status_code == 200, pair.text
     assert pair.json()["fusion"]["agreement"] == "supported"
+    combined = client.get(f"/api/observations/{pair.json()['observation_id']}").json()
+    assert combined["habitat"] == "forest"
+    assert combined["timestamp"] == item["timestamp"]
 
 
 def test_real_adapter_ecology_and_evaluation(environment, monkeypatch):
@@ -159,6 +162,8 @@ def test_real_adapter_ecology_and_evaluation(environment, monkeypatch):
     )
     assert report["known_species"]["accuracy"] == 1
     assert report["excluded_observation_ids"] == ["missing"]
+    assert report["coverage"] == report["end_to_end_status_accuracy"] == .5
+    assert report["status_confusion"]["known"]["known"] == 1
     assert client.get("/api/evaluation").json()["status"] == "unavailable"
 
 
@@ -185,6 +190,46 @@ def test_clustering_dashboard_and_persistence(environment):
         assert summary["unknown_clusters"] == 2
         assert summary["high_priority_investigations"] == 6
         assert upload(restarted, "known").status_code == 403
+
+
+def test_clustering_requires_distinct_media_and_field_events(environment):
+    client, _, _ = environment
+    for index in (1, 1, 2, 3):
+        assert upload(client, "novel", index, event_id="same-burst").status_code == 200
+    assert upload(client, "novel", 4, event_id="second-event").status_code == 200
+    snapshot = client.post("/api/clusters/rebuild").json()
+    assert snapshot["clusters"] == []
+    assert len(snapshot["outliers"]) == 4
+    assert upload(client, "novel", 5, event_id="third-event").status_code == 200
+    cluster = client.post("/api/clusters/rebuild").json()["clusters"][0]
+    assert cluster["event_count"] == 3 and cluster["member_count"] == 5
+
+
+def test_ecology_changes_borderline_decisions_without_forcing_a_taxon(environment, monkeypatch):
+    client, datasets, _ = environment
+    for index in range(3):
+        (datasets / f"history-{index}.wav").write_bytes(audio_bytes(20 + index))
+    (datasets / "manifest.csv").write_text(
+        "file,species_id,species_name,habitat,season,elevation,event_id\n"
+        + "".join(f"history-{index}.wav,X,Blue bird,forest,monsoon,100,prior-{index}\n" for index in range(3)),
+        encoding="utf-8",
+    )
+    assert client.post("/api/dataset/import").json()["total_observations"] == 3
+    confidence = .77
+    monkeypatch.setattr(audio_pipeline, "analyze_audio", lambda _: {
+        "quality_score": .95, "biological_score": .95, "noise_score": .03, "taxonomy_model": "test",
+        "candidates": [{"species_id": "X", "species_name": "Blue bird", "score": confidence}],
+    })
+    metadata = dict(habitat="marsh", season="summer", elevation=450)
+    result = upload(client, **metadata).json()
+    assert result["status"] == "ambiguous" and result["species"] is None
+    assert result["ecology"]["strong_mismatches"] == ["habitat", "season", "elevation"]
+    assert upload(client, habitat="marsh").json()["status"] == "known"
+    confidence = .95
+    result = upload(client, **metadata).json()
+    assert result["status"] == "known" and result["investigation"]["priority"] == "review"
+    queue = client.get("/api/investigations").json()
+    assert any(row["observation_id"] == result["observation_id"] for row in queue)
 
 
 def mp3_bytes():

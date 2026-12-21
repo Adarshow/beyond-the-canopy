@@ -104,6 +104,8 @@ export function DiscoveryPage() {
   const [queue, toggleQueue, reviewError] = useTaxonomistQueue();
   const [selectedId, setSelectedId] = useState<string>();
   const [run, setRun] = useState<RunState>({ phase: "idle" });
+  const [distance, setDistance] = useState("0.15");
+  const [minimum, setMinimum] = useState("3");
   const top = useRef<HTMLElement>(null);
 
   const live = discovery.status === "ready" && discovery.value.mode === "live" ? discovery.value : null;
@@ -115,11 +117,13 @@ export function DiscoveryPage() {
   const loadDetail = useCallback(() => (representative ? api.observation(representative) : Promise.resolve(null)), [representative]);
   const detail = useAsync(loadDetail);
 
-  const canRecompute = discovery.status === "ready";
+  const validSettings = Number(distance) > 0 && Number(distance) <= 2 &&
+    Number.isInteger(Number(minimum)) && Number(minimum) >= 2 && Number(minimum) <= 100;
+  const canRecompute = discovery.status === "ready" && validSettings;
   const recompute = async () => {
     setRun({ phase: "running", message: "Recomputing novelty clusters from novel-candidate embeddings…" });
     try {
-      const result = await api.rebuildClusters();
+      const result = await api.rebuildClusters(Number(distance), Number(minimum));
       setRun({
         phase: "done",
         message: `Found ${result.clusters.length} cluster${result.clusters.length === 1 ? "" : "s"} and ${result.outliers.length} unclustered outlier${result.outliers.length === 1 ? "" : "s"}.`,
@@ -155,11 +159,27 @@ export function DiscoveryPage() {
           description="Surface statistically unfamiliar biological signals through embedding-space clustering and prioritise them for human taxonomic verification."
           badge={discovery.status === "ready" ? <SourceStatus source={discovery.value.source} onRefresh={refresh} /> : undefined}
           actions={
-            <Button variant="primary" icon="scatter_plot" onClick={() => void recompute()} disabled={!canRecompute || run.phase === "running"} title={canRecompute ? undefined : "Recomputing needs the live API"}>
+            <Button variant="primary" icon="scatter_plot" onClick={() => void recompute()} disabled={!canRecompute || run.phase === "running"}
+              title={!validSettings ? "Enter a positive distance up to 2 and 2 to 100 independent events." : undefined}>
               {run.phase === "running" ? "Recomputing…" : "Recompute Novelty Clusters"}
             </Button>
           }
         />
+        <Card className="flex flex-wrap gap-gutter-lg items-end">
+          <label className="grid gap-gutter-xs text-body-sm text-on-surface-variant">
+            Cosine distance limit
+            <input type="number" min="0.01" max="2" step="0.01" value={distance}
+              onChange={(event) => setDistance(event.target.value)}
+              className="w-28 rounded bg-surface border-outline text-on-surface text-body-md" />
+          </label>
+          <label className="grid gap-gutter-xs text-body-sm text-on-surface-variant">
+            Minimum independent events
+            <input type="number" min="2" max="100" step="1" value={minimum}
+              onChange={(event) => setMinimum(event.target.value)}
+              className="w-28 rounded bg-surface border-outline text-on-surface text-body-md" />
+          </label>
+          <p className="text-body-sm text-on-surface-variant self-center">Higher distance limits allow less similar observations to cluster. Identical media are counted once.</p>
+        </Card>
         <div className="bg-surface-container border border-warning/35 rounded px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
           <Icon name="verified_user" className="text-headline-md text-warning shrink-0" />
           <p className="font-body text-body-sm text-on-surface-variant">

@@ -13,6 +13,7 @@ Beyond the Canopy is a local biodiversity intelligence workspace built for **OOT
 | Unknown Species Discovery | Rebuild clusters of unfamiliar observations, inspect clusters and outliers, and queue clusters for taxonomic review. |
 | Multimodal Intelligence | Upload paired media or analyse existing audio and image observations linked to the same event. Compare agreement, conflicts, and missing evidence. |
 | Ecological Intelligence | Explore site, habitat, elevation, and time-of-day patterns. Inspect observations flagged as unusual relative to available references. |
+| Ghost Population | Estimate occupancy under imperfect detection, investigate ecological changes, and optimize site verification within the 30-unit field budget. |
 | Data Explorer | Import media and CSV annotations, inspect invalid rows and metadata coverage, and run analyses on pending observations. |
 | Reports & Insights | Export biodiversity, species, and investigation reports as CSV or through the browser's print dialog. Inspect held-out evaluation results when available. |
 | Settings | Inspect the active encoders, set the confidence floor for future analyses, and configure browser preferences for accessibility and GPS input. |
@@ -68,6 +69,20 @@ For frontend development, keep the backend running and use `npm run dev` from `f
 For a lightweight backend, install `backend/requirements.txt` and run `python -m uvicorn app.main:app` from `backend/` using the same environment. The default classical encoders need a compatible local reference catalogue for species matching. See the [recognition and reference catalogue guide](docs/recognition.md).
 
 ## Work with field observations
+
+For the 12th-hour bonus mission, see the [Ghost Population runbook](docs/ghost-population.md). It covers local startup, the judging walkthrough, validation, and reproducible exports.
+
+For both briefs, use the [mission audit and live demo sequence](docs/mission-audit.md). The optional `python -m scripts.run_judge --rehearse` command runs the public media checks in an isolated database and publishes the results in Reports & Insights.
+
+### Automated and panel review
+
+Reports & Insights includes downloadable verification evidence. Automated reviewers can use `GET /api/judging` and the schema at `GET /openapi.json`. From `backend/`, run the following to reproduce the JSON offline:
+
+```powershell
+..\.venv\Scripts\python.exe -m scripts.verify_submission
+```
+
+Use `--rebuild` to refit the Ghost model and recompute the evidence from the six mission CSVs. The command writes `artifacts/submission_verification.json` and returns a failing exit code if a structural or optimality check fails. The report records available public-media rehearsal results separately.
 
 ### Upload or import
 

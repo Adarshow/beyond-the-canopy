@@ -20,6 +20,7 @@ export interface ArchiveRow {
 export interface ReportsData {
   cards: ReportCard[];
   evaluation: import("./api").EvaluationReport;
+  rehearsal: import("./api").RehearsalReport;
   archive: ArchiveRow[];
   csv: Record<ReportKind, { filename: string; header: string[]; rows: string[][] }>;
   pdf: Record<ReportKind, { title: string; html: string }>;
