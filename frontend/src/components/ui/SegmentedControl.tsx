@@ -1,3 +1,5 @@
+import { ShadcnButton } from "./shadcn-button";
+
 interface SegmentedControlProps<T extends string> {
   options: { value: T; label: string }[];
   value: T;
@@ -11,17 +13,17 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
       {options.map((option) => {
         const active = option.value === value;
         return (
-          <button
+          <ShadcnButton variant="ghost" size="sm"
             key={option.value}
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={`px-gutter-md py-1 rounded-sm font-label text-label-sm transition-colors duration-state-change ${
-              active ? "bg-surface-forest text-on-primary-container" : "text-on-surface-variant hover:text-on-surface"
+              active ? "bg-primary/10 text-primary shadow-sm ring-1 ring-inset ring-primary/15" : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
             {option.label}
-          </button>
+          </ShadcnButton>
         );
       })}
     </div>

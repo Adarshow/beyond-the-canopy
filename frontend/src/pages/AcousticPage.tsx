@@ -221,8 +221,8 @@ export function AcousticPage() {
       <FieldMetadata value={analysis.fieldMetadata} onChange={analysis.setFieldMetadata} />
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
-      <section aria-label="Audio Upload Workspace" className="bg-surface-container border border-outline rounded-md p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
-        <div className="lg:col-span-7">
+      <section aria-label="Audio Upload Workspace" className="bg-surface-container border border-outline rounded-md p-gutter-lg grid grid-cols-1 @[56rem]:grid-cols-12 gap-gutter-lg items-center">
+        <div className="@[56rem]:col-span-7">
           <UploadDropzone
             variant="hero"
             icon="audio_file"
@@ -234,7 +234,7 @@ export function AcousticPage() {
             browseLabel="Browse Files"
           />
         </div>
-        <div className="lg:col-span-5 bg-surface-container-low border border-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="@[56rem]:col-span-5 bg-surface-container-low border border-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm min-w-0">
               <Icon name="graphic_eq" className="text-headline-sm text-primary shrink-0" />
@@ -256,7 +256,7 @@ export function AcousticPage() {
       </section>
 
       {pending && <audio controls src={pending.url} aria-label="Preview selected recording" />}
-      {view && <><section aria-label="Acoustic Intelligence Insights" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-lg items-stretch">
+      {view && <><section aria-label="Acoustic Intelligence Insights" className="grid grid-cols-1 @[28rem]:grid-cols-2 @[56rem]:grid-cols-5 gap-gutter-lg items-stretch">
         {view.metrics.map((metric) => (
           <InsightCard key={metric.label} metric={metric} />
         ))}
@@ -349,13 +349,13 @@ export function AcousticPage() {
             </div>
             <SegmentedControl label="Spectrogram signal filter" options={filterOptions} value={filter} onChange={setFilter} />
           </header>
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-md items-stretch">
-            <div className="xl:col-span-11 bg-surface-container-low border border-outline rounded p-gutter-md">
+          <div className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-md items-stretch">
+            <div className="@[72rem]:col-span-11 bg-surface-container-low border border-outline rounded p-gutter-md">
               {view.spectrogram.kind === "live" && (
                 <LiveSpectrogram src={view.spectrogram.src} events={view.spectrogram.events} duration={view.duration} filter={filter} />
               )}
             </div>
-            <div className="xl:col-span-1 bg-surface-container-low border border-outline rounded p-gutter-md flex xl:flex-col items-center justify-between gap-gutter-sm">
+            <div className="@[72rem]:col-span-1 bg-surface-container-low border border-outline rounded p-gutter-md flex xl:flex-col items-center justify-between gap-gutter-sm">
               <span className="font-mono text-mono-sm text-on-surface-variant">0 dB</span>
               <div className="w-full h-3 xl:w-3 xl:h-48 rounded-full bg-gradient-to-r xl:bg-gradient-to-t from-surface via-primary to-lime-highlight border border-outline" />
               <span className="font-mono text-mono-sm text-on-surface-variant">-65</span>
@@ -377,7 +377,7 @@ export function AcousticPage() {
             <p className="font-body text-body-md text-on-surface-variant">No species, unfamiliar or noise events passed the detection thresholds for this recording.</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-1 @[28rem]:grid-cols-2 @[72rem]:grid-cols-4 gap-gutter-lg items-stretch">
             {view.signals.map((signal) => (
               <article
                 key={signal.id}
@@ -415,8 +415,8 @@ export function AcousticPage() {
         )}
       </section>
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-7 flex flex-col justify-between gap-gutter-lg">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-7 flex flex-col justify-between gap-gutter-lg">
           <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 className="font-headline text-headline-md text-on-surface">Multi-Signal Analysis</h2>
@@ -450,7 +450,7 @@ export function AcousticPage() {
           </div>
         </Card>
 
-        <Card as="aside" className="xl:col-span-5 flex flex-col justify-between gap-gutter-md">
+        <Card as="aside" className="@[72rem]:col-span-5 flex flex-col justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-md">
             <header className="flex items-start justify-between gap-gutter-sm">
               <div className="flex flex-col gap-gutter-xs">
@@ -466,7 +466,7 @@ export function AcousticPage() {
                   <dd className="font-body text-body-sm text-on-surface">{item.value}</dd>
                 </div>
               ))}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div className="grid grid-cols-1 @[28rem]:grid-cols-2 gap-gutter-md">
                 {view.explain.pair.map((item) => (
                   <div key={item.label} className="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
                     <dt className="font-label text-label-sm text-on-surface-variant">{item.label}</dt>

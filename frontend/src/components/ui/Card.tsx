@@ -19,7 +19,7 @@ interface CardProps {
 }
 
 export function Card({ role, as: Tag = "article", tone = "default", padded = true, className = "", children }: CardProps) {
-  return <Tag role={role} className={`bg-surface-container border ${toneBorder[tone]} rounded-md ${padded ? "p-gutter-lg" : "overflow-hidden"} ${className}`}>{children}</Tag>;
+  return <Tag role={role} data-slot="card" className={`canopy-card @container min-w-0 max-w-full bg-surface-container border ${toneBorder[tone]} rounded-lg ${padded ? "p-gutter-lg sm:p-5" : "overflow-hidden"} ${className}`}>{children}</Tag>;
 }
 
 interface CardHeaderProps {
@@ -32,7 +32,7 @@ interface CardHeaderProps {
 export function CardHeader({ title, subtitle, icon, aside }: CardHeaderProps) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-gutter-md">
-      <div className="flex flex-col gap-gutter-xs">
+      <div className="flex min-w-0 flex-col gap-gutter-xs">
         <div className="flex items-center gap-gutter-sm">
           {icon}
           <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>

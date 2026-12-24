@@ -165,8 +165,8 @@ export function SpeciesRecognitionPage() {
       {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-5 flex flex-col gap-gutter-md">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-5 flex flex-col gap-gutter-md">
           <header className="flex items-center justify-between gap-gutter-sm">
             <h2 className="font-headline text-headline-md text-on-surface">Identification Input</h2>
             <SegmentedControl label="Input modality" options={modalityOptions} value={modality} onChange={setModality} />
@@ -181,7 +181,7 @@ export function SpeciesRecognitionPage() {
           />
         </Card>
 
-        {view ? <Card className="xl:col-span-7 flex flex-col justify-between gap-gutter-lg">
+        {view ? <Card className="@[72rem]:col-span-7 flex flex-col justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-lg">
             <header className="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
               <div className="flex flex-col gap-gutter-xs min-w-0">
@@ -203,7 +203,7 @@ export function SpeciesRecognitionPage() {
 
             <div className="flex flex-col gap-gutter-sm">
               <span className="font-label text-label-md text-on-surface-variant">{view.gridTitle}</span>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-gutter-sm">
+              <div className="grid grid-cols-2 @[28rem]:grid-cols-5 gap-gutter-sm">
                 {view.grid.map((cell) => (
                   <StatTile key={cell.label} label={cell.label} value={cell.value} tone={cell.tone} />
                 ))}
@@ -249,7 +249,7 @@ export function SpeciesRecognitionPage() {
               </button>
             </div>
           </footer>
-        </Card> : <Card className="xl:col-span-7">Upload a specimen to see recognition evidence.</Card>}
+        </Card> : <Card className="@[72rem]:col-span-7">Upload a specimen to see recognition evidence.</Card>}
       </section>
 
       {view && <section className="flex flex-col gap-gutter-md">
@@ -264,7 +264,7 @@ export function SpeciesRecognitionPage() {
             <p className="font-body text-body-md text-on-surface-variant">The model returned no candidate taxa for this specimen.</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-1 @[40rem]:grid-cols-3 gap-gutter-lg items-stretch">
             {view.similar.map((species) => (
               <article key={species.id} className={`h-full bg-surface-container border ${species.top ? toneBorder.primary : "border-outline"} rounded-md p-gutter-lg flex flex-col gap-gutter-md`}>
                 <div className="flex items-center gap-gutter-md">

@@ -43,14 +43,14 @@ const description = "Monitor wildlife activity, discover unfamiliar biological p
 function OverviewSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading overview" className="flex flex-col gap-gutter-xl">
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-lg">
+      <section className="grid grid-cols-1 @[28rem]:grid-cols-2 @[56rem]:grid-cols-5 gap-gutter-lg">
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} className="h-36" />
         ))}
       </section>
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl">
-        <Skeleton className="xl:col-span-8 h-[480px]" />
-        <Skeleton className="xl:col-span-4 h-[480px]" />
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl">
+        <Skeleton className="@[72rem]:col-span-8 h-[480px]" />
+        <Skeleton className="@[72rem]:col-span-4 h-[480px]" />
       </section>
     </div>
   );
@@ -109,7 +109,12 @@ export function OverviewPage() {
         }
       />
 
-      <Card className="grid sm:grid-cols-2 gap-gutter-lg">
+      <section className="canopy-hero">
+        <h2>A clearer picture<br />of life in the wild.</h2>
+        <p>Bring field observations together. Follow the evidence from the first signal to your next discovery.</p>
+        <Link to="/species-recognition">Analyze an observation <Icon name="arrow_forward" /></Link>
+      </section>
+      <Card className="grid @[28rem]:grid-cols-2 gap-gutter-lg">
         <Link to="/ghost-population" className="group flex items-start gap-gutter-md min-w-0">
           <Icon name="radar" className="text-primary text-headline-md mt-0.5" />
           <div><h2 className="font-headline text-headline-md group-hover:text-primary">Ghost Population</h2>
@@ -122,14 +127,14 @@ export function OverviewPage() {
         </Link>
       </Card>
 
-      <section aria-label="Key Performance Metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-lg items-stretch">
+      <section aria-label="Key Performance Metrics" className="grid grid-cols-1 @[28rem]:grid-cols-2 @[56rem]:grid-cols-5 gap-gutter-lg items-stretch">
         {data.metrics.map((metric) => (
           <MetricCard key={metric.label} {...metric} />
         ))}
       </section>
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-8 flex flex-col gap-gutter-md">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-8 flex flex-col gap-gutter-md">
           <CardHeader
             title="Geographic Biodiversity Overview"
             subtitle={data.map.subtitle}
@@ -138,7 +143,7 @@ export function OverviewPage() {
           <BiodiversityMap markers={data.map.markers} layer={layer} callout={data.map.callout} />
         </Card>
 
-        <Card as="aside" tone="warning" className="xl:col-span-4 flex flex-col justify-between gap-gutter-md">
+        <Card as="aside" tone="warning" className="@[72rem]:col-span-4 flex flex-col justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-md">
             <CardHeader
               title="Requires Scientific Investigation"
@@ -158,8 +163,8 @@ export function OverviewPage() {
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-8 flex flex-col gap-gutter-lg">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-8 flex flex-col gap-gutter-lg">
           <CardHeader
             title="Species Detection Activity"
             subtitle="Daily observation volume over the last 7 days and taxonomic classification breakdown"
@@ -171,8 +176,8 @@ export function OverviewPage() {
               )
             }
           />
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl items-center">
-            <div className="md:col-span-7 flex flex-col gap-gutter-sm">
+          <div className="grid grid-cols-1 @[40rem]:grid-cols-12 gap-gutter-xl items-center">
+            <div className="@[40rem]:col-span-7 flex flex-col gap-gutter-sm">
               <span className="font-label text-label-sm text-on-surface-variant">7-Day Wildlife Observations</span>
               <div className="bg-surface-container-low border border-outline rounded p-gutter-md">
                 {data.trend.length > 0 ? (
@@ -184,7 +189,7 @@ export function OverviewPage() {
                 )}
               </div>
             </div>
-            <div className="md:col-span-5 flex flex-col gap-gutter-md">
+            <div className="@[40rem]:col-span-5 flex flex-col gap-gutter-md">
               <span className="font-label text-label-sm text-on-surface-variant">Observation Distribution ({data.distribution.total.toLocaleString()})</span>
               <div className="flex flex-col gap-gutter-md bg-surface-container-low border border-outline rounded p-gutter-md">
                 {data.distribution.slices.map((slice) => (
@@ -195,7 +200,7 @@ export function OverviewPage() {
           </div>
         </Card>
 
-        <Card className="xl:col-span-4 flex flex-col justify-between gap-gutter-md">
+        <Card className="@[72rem]:col-span-4 flex flex-col justify-between gap-gutter-md">
           <header className="flex items-center justify-between gap-gutter-sm">
             <h2 className="font-headline text-headline-md text-on-surface">AI System Activity</h2>
             <span className="font-mono text-mono-sm text-primary">{data.activitySummary}</span>
@@ -219,7 +224,7 @@ export function OverviewPage() {
             <Icon name="arrow_forward" className="text-headline-sm" />
           </Link>
         </header>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+        <div className="grid grid-cols-1 @[28rem]:grid-cols-2 @[72rem]:grid-cols-4 gap-gutter-lg items-stretch">
           {data.recentObservations.map((observation) => (
             <ObservationCard
               key={observation.id}

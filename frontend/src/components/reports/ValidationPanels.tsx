@@ -24,7 +24,7 @@ export function EvaluationPanel({ data }: { data: EvaluationReport }) {
       <h2 className="font-headline text-headline-md">Held-out media evaluation</h2>
       {data.status !== "completed" ? <p className="text-body-sm text-on-surface-variant">{data.reason ?? "No scored held-out observations are available."}</p> : <>
         <p className="text-body-sm text-on-surface-variant">{data.sample_count ?? 0} scored of {data.requested_count ?? data.sample_count ?? 0} labelled observations.</p>
-        <dl className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm">
+        <dl className="grid grid-cols-2 @[40rem]:grid-cols-3 gap-gutter-sm">
           {values.map(([label, value]) => <div className="p-gutter-md rounded border border-outline bg-surface-container-low" key={label}>
             <dt className="text-body-sm text-on-surface-variant">{label}</dt>
             <dd className="font-mono text-headline-md">{formatRatio(value)}</dd>

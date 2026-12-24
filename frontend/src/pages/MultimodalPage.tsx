@@ -162,7 +162,7 @@ export function MultimodalPage() {
             </div>
           </header>
       <FieldMetadata value={analysis.fieldMetadata} onChange={analysis.setFieldMetadata} />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+          <div className="grid grid-cols-1 @[56rem]:grid-cols-2 gap-gutter-md">
             <UploadDropzone
               accept={ACCEPT.audio}
               onFiles={choose}
@@ -203,13 +203,13 @@ export function MultimodalPage() {
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
       {view ? <>{cases.status === "loading" ? (
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+        <section className="grid grid-cols-1 @[56rem]:grid-cols-3 gap-gutter-lg">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-80" />
           ))}
         </section>
       ) : (
-        <section aria-label="Multimodal Evidence" className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        <section aria-label="Multimodal Evidence" className="grid grid-cols-1 @[56rem]:grid-cols-3 gap-gutter-lg items-stretch">
           <EvidenceCard index={1} title="Audio Evidence" column={view.audio} />
           <EvidenceCard index={2} title="Visual Evidence" column={view.visual} />
           <Card className="h-full flex flex-col justify-between gap-gutter-md">
@@ -233,8 +233,8 @@ export function MultimodalPage() {
         </section>
       )}
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-6 flex flex-col gap-gutter-md">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-6 flex flex-col gap-gutter-md">
           <header className="flex items-center justify-between gap-gutter-md">
             <h2 className="font-headline text-headline-md text-on-surface">Combined Confidence Analysis</h2>
             <span className={`font-mono text-mono-md tabular-nums ${view.fused.tone === "error" ? "text-error" : view.fused.tone === "warning" ? "text-warning" : "text-primary"}`}>
@@ -249,7 +249,7 @@ export function MultimodalPage() {
           {view.weights && <span className="font-mono text-mono-sm text-on-surface-variant">{view.weights}</span>}
         </Card>
 
-        <Card tone={view.explain.tone} className="xl:col-span-6 flex flex-col justify-between gap-gutter-md">
+        <Card tone={view.explain.tone} className="@[72rem]:col-span-6 flex flex-col justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-sm">
             <h2 className="font-headline text-headline-md text-on-surface">{view.explain.title}</h2>
             <p className="font-body text-body-md text-on-surface-variant">{view.explain.body}</p>

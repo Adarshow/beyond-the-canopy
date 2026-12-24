@@ -32,11 +32,11 @@ export function SettingsPage() {
 
   return <>
     <PageHeader title="Settings" description="Manage inference thresholds and preferences for this workspace." />
-    <div className="grid gap-gutter-lg md:grid-cols-2">
+    <div className="grid gap-gutter-lg @[40rem]:grid-cols-2">
       <Card className="space-y-4">
         <h2 className="font-headline text-headline-md">Researcher profile</h2>
         <label className="block">Display name in this browser
-          <input className="block bg-surface border border-outline rounded p-2 mt-2" maxLength={80} value={name} onChange={event => saveName(event.target.value)} />
+          <input className="block w-full min-w-0 bg-surface border border-outline rounded p-2 mt-2" maxLength={80} value={name} onChange={event => saveName(event.target.value)} />
         </label>
       </Card>
       <Card className="space-y-4">
@@ -48,7 +48,7 @@ export function SettingsPage() {
           </label>
           <Button onClick={save} disabled={busy || floor === undefined}>Save confidence floor</Button>
         </> : settings.status === "error" ? <p>{settings.error.message} <Button onClick={settings.reload}>Retry</Button></p> : <p>Reading model configuration…</p>}
-        <p role="status">{message}</p>
+        {message && <p role="status">{message}</p>}
       </Card>
       <Card className="space-y-4">
         <h2 className="font-headline text-headline-md">Upload privacy</h2>

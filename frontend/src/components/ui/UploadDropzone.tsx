@@ -48,13 +48,13 @@ export function UploadDropzone({
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
-      className={`border border-dashed rounded bg-surface-container-low flex items-center justify-between transition-colors duration-state-change ${
+      className={`border border-dashed rounded-lg bg-gradient-to-br from-surface-container-high/40 to-surface-container-low flex items-center justify-between transition-colors duration-state-change ${
         dragging ? "border-primary bg-surface-forest/40" : "border-outline hover:border-primary"
-      } ${hero ? "p-gutter-lg flex-col sm:flex-row gap-gutter-lg" : "p-gutter-md gap-gutter-md"} ${disabled ? "opacity-60" : ""}`}
+      } ${hero ? "p-6 flex-col sm:flex-row gap-gutter-lg" : "p-gutter-md gap-gutter-md"} ${disabled ? "opacity-60" : ""}`}
     >
       <div className={`flex items-center ${hero ? "gap-gutter-md" : "gap-gutter-sm"}`}>
         {hero ? (
-          <div className="w-11 h-11 rounded bg-surface-forest border border-primary/30 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center shrink-0">
             <Icon name={icon} className="text-headline-md text-primary" />
           </div>
         ) : (

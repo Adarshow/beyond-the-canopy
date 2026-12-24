@@ -59,7 +59,7 @@ export function SubmissionVerification() {
           <Icon name="download" /> Verification JSON
         </a>
       </div>
-      <div className="grid sm:grid-cols-3 gap-gutter-sm">
+      <div className="grid @[28rem]:grid-cols-3 gap-gutter-sm">
         <div className="rounded border border-outline bg-surface-container-low p-gutter-md">
           <p className="text-body-sm text-on-surface-variant">Structural checks</p>
           <span className="font-mono text-headline-md">{checked} / {ghost.checks.length}</span>
@@ -78,7 +78,7 @@ export function SubmissionVerification() {
           <p className="text-body-sm text-on-surface-variant mt-gutter-xs">{benchmark.noise_exact_matches}/{benchmark.noise_cases} noise · {benchmark.known_exact_matches}/{benchmark.known_cases} known</p>
         </div>}
       </div>
-      <ul className="grid md:grid-cols-2 gap-gutter-sm text-body-sm">
+      <ul className="grid @[40rem]:grid-cols-2 gap-gutter-sm text-body-sm">
         {ghost.checks.map((check) => <li className="flex items-center gap-gutter-sm" key={check.id}>
           <Badge variant={check.status === "pass" ? "known" : "warning"}>{check.status === "pass" ? "Pass" : "Fail"}</Badge>
           {labels[check.id] ?? check.id}

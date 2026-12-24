@@ -20,13 +20,13 @@ const description = "Model habitat distributions, species occurrence correlation
 function EcologySkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading ecological intelligence" className="flex flex-col gap-gutter-xl">
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl">
-        <Skeleton className="xl:col-span-7 h-[360px]" />
-        <Skeleton className="xl:col-span-5 h-[360px]" />
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl">
+        <Skeleton className="@[72rem]:col-span-7 h-[360px]" />
+        <Skeleton className="@[72rem]:col-span-5 h-[360px]" />
       </section>
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl">
-        <Skeleton className="xl:col-span-7 h-56" />
-        <Skeleton className="xl:col-span-5 h-56" />
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl">
+        <Skeleton className="@[72rem]:col-span-7 h-56" />
+        <Skeleton className="@[72rem]:col-span-5 h-56" />
       </section>
     </div>
   );
@@ -93,13 +93,13 @@ export function EcologicalPage() {
         }
       />
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-7 flex flex-col gap-gutter-md">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-7 flex flex-col gap-gutter-md">
           <CardHeader title={data.mapTitle} subtitle={data.mapSubtitle} aside={<span className="font-mono text-mono-sm text-primary">{data.biomeLabel}</span>} />
           <HabitatElevationMap data={data} />
         </Card>
 
-        <Card className="xl:col-span-5 flex flex-col justify-between gap-gutter-md">
+        <Card className="@[72rem]:col-span-5 flex flex-col justify-between gap-gutter-md">
           <CardHeader title="Habitat Distribution" subtitle="Verified species occurrence share by biome" />
           <div className="flex flex-col gap-gutter-md bg-surface-container-low border border-outline rounded p-gutter-md">
             {habitats.length === 0 ? (
@@ -111,10 +111,10 @@ export function EcologicalPage() {
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-7 flex flex-col gap-gutter-md">
+      <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-7 flex flex-col gap-gutter-md">
           <CardHeader title="Environmental Correlations" aside={<span className="font-mono text-mono-sm text-primary">{data.correlationAside}</span>} />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div className="grid grid-cols-1 @[28rem]:grid-cols-3 gap-gutter-md">
             {data.correlations.map((tile) => (
               <div key={tile.label} className="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-on-surface-variant">{tile.label}</span>
@@ -145,7 +145,7 @@ export function EcologicalPage() {
           )}
         </Card>
 
-        <Card tone="warning" className="xl:col-span-5 flex flex-col gap-gutter-md">
+        <Card tone="warning" className="@[72rem]:col-span-5 flex flex-col gap-gutter-md">
           <CardHeader
             title="Ecological Anomaly Detection"
             aside={<span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-warning text-on-warning">{data.anomalyLabel}</span>}

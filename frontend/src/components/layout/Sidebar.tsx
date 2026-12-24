@@ -13,7 +13,7 @@ interface SidebarProps {
 
 const linkBase = "flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded transition-colors duration-state-change";
 const linkIdle = "text-on-surface-variant hover:text-on-surface hover:bg-surface-container";
-const linkActive = "bg-surface-forest text-on-primary-container border border-primary/25";
+const linkActive = "bg-primary/10 text-primary ring-1 ring-inset ring-primary/15";
 
 function SidebarLink({ route, collapsed, badge, onNavigate }: { route: ScreenRoute; collapsed: boolean; badge?: number; onNavigate: () => void }) {
   return (
@@ -49,14 +49,14 @@ export function Sidebar({ collapsed, mobileOpen, onToggleCollapsed, onNavigate, 
       id="sidebar"
       className={`${visibility} flex-col justify-between shrink-0 bg-surface-container-low border-r border-outline lg:sticky lg:top-0 h-screen overflow-y-auto transition-[width] duration-surface-enter ease-surface-enter`}
     >
-      <div className="flex flex-col gap-gutter-xl p-gutter-lg">
+      <div className="flex flex-col gap-gutter-xl p-5">
         <div className={`flex items-center justify-between gap-gutter-sm ${isCollapsed ? "flex-col" : ""}`}>
           <Link to="/" onClick={onNavigate} className="flex items-center gap-gutter-md min-w-0">
             <BrandMark />
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
-                <span className="font-headline text-label-md text-on-surface tracking-wide uppercase">Beyond the Canopy</span>
-                <span className="font-label text-label-sm text-on-surface-variant">Ecological AI</span>
+                <span className="font-headline text-sm text-on-surface tracking-tight">Beyond the Canopy</span>
+                <span className="font-label text-label-sm text-on-surface-variant">Biodiversity workspace</span>
               </div>
             )}
           </Link>
@@ -71,17 +71,20 @@ export function Sidebar({ collapsed, mobileOpen, onToggleCollapsed, onNavigate, 
         </div>
 
         <nav aria-label="Primary Navigation" className="flex flex-col gap-gutter-xs">
-          {screenRoutes.map((route) => (
-            <SidebarLink key={route.path} route={route} collapsed={isCollapsed} badge={badges[route.path]} onNavigate={onNavigate} />
+          {screenRoutes.map((route, index) => (
+            <div key={route.path}>
+              {!isCollapsed && [0, 1, 7, 8].includes(index) && <p className="nav-section">{({0: "WORKSPACE", 1: "INTELLIGENCE", 7: "FIELD RESEARCH", 8: "MANAGE"} as Record<number, string>)[index]}</p>}
+            <SidebarLink route={route} collapsed={isCollapsed} badge={badges[route.path]} onNavigate={onNavigate} />
+            </div>
           ))}
         </nav>
       </div>
 
-      <div className="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md">
+      <div className="p-5 border-t border-outline-variant flex flex-col gap-gutter-md">
         <SidebarLink route={settingsRoute} collapsed={isCollapsed} onNavigate={onNavigate} />
         {!isCollapsed && (
           <div className="px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant">
-            <p className="font-label text-label-sm text-on-surface-variant">Discover the Unknown. Understand the Wild.</p>
+            <p className="font-label text-label-sm text-on-surface-variant">Local intelligence. Field-ready evidence.</p>
           </div>
         )}
       </div>

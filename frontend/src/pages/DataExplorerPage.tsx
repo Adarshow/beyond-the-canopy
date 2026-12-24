@@ -88,7 +88,7 @@ export function DataExplorerPage() {
         <PageHeader title={title} description={description} badge={null} />
         {explorer.status === "loading" ? (
           <div aria-busy="true" aria-label="Loading data explorer" className="flex flex-col gap-gutter-xl">
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+            <section className="grid grid-cols-1 @[28rem]:grid-cols-2 @[56rem]:grid-cols-4 gap-gutter-lg">
               {Array.from({ length: 4 }, (_, i) => (
                 <Skeleton key={i} className="h-32" />
               ))}
@@ -180,14 +180,14 @@ export function DataExplorerPage() {
 
       <details className="border border-outline rounded p-gutter-md">
         <summary className="cursor-pointer">Dataset import source</summary>
-        <div className="grid sm:grid-cols-3 gap-gutter-md mt-gutter-md">
+        <div className="grid @[28rem]:grid-cols-3 gap-gutter-md mt-gutter-md">
           <label>Folder under datasets<input className="block w-full p-2 bg-surface border border-outline" value={directory} onChange={e => setDirectory(e.target.value)} /></label>
           <label>Annotation CSV (optional)<input className="block w-full p-2 bg-surface border border-outline" value={manifest} onChange={e => setManifest(e.target.value)} /></label>
           <label>Taxonomy CSV (optional)<input className="block w-full p-2 bg-surface border border-outline" value={taxonomy} onChange={e => setTaxonomy(e.target.value)} /></label>
         </div>
       </details>
       {importErrors.length > 0 && <Card><h2>Import errors</h2><ul>{importErrors.map((item,index) => <li key={index}>{item.location} · {item.error}</li>)}</ul></Card>}
-      <section aria-label="Dataset Statistics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+      <section aria-label="Dataset Statistics" className="grid grid-cols-1 @[28rem]:grid-cols-2 @[56rem]:grid-cols-4 gap-gutter-lg items-stretch">
         {data.metrics.map((metric) => (
           <Card key={metric.label} className="h-full flex flex-col justify-between gap-gutter-sm">
             <span className="font-label text-label-md text-on-surface-variant">{metric.label}</span>

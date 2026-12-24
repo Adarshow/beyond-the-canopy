@@ -21,7 +21,7 @@ const toneBadge = { novel: "bg-lime-highlight text-on-lime-highlight", warning: 
 
 function SelectedCluster({ view, assigned, onAssign, onOpen }: { view: SelectedClusterView; assigned: boolean; onAssign?: () => void; onOpen?: () => void }) {
   return (
-    <Card tone={view.tone === "novel" || view.tone === "warning" ? view.tone : "default"} className="xl:col-span-5 flex flex-col justify-between gap-gutter-md">
+    <Card tone={view.tone === "novel" || view.tone === "warning" ? view.tone : "default"} className="@[72rem]:col-span-5 flex flex-col justify-between gap-gutter-md">
       <div className="flex flex-col gap-gutter-md">
         <header className="flex items-start justify-between gap-gutter-sm">
           <div>
@@ -192,8 +192,8 @@ export function DiscoveryPage() {
       {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={run} onDismiss={() => setRun({ phase: "idle" })} />
 
-      <section ref={top} className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch scroll-mt-24">
-        <Card as="article" className="xl:col-span-7 flex flex-col gap-gutter-md">
+      <section ref={top} className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch scroll-mt-24">
+        <Card as="article" className="@[72rem]:col-span-7 flex flex-col gap-gutter-md">
           <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 className="font-headline text-headline-md text-on-surface">Similarity-Based Embedding Clusters</h2>
@@ -220,7 +220,7 @@ export function DiscoveryPage() {
         </Card>
 
         {discovery.status === "loading" ? (
-          <Skeleton className="xl:col-span-5 min-h-[420px]" />
+          <Skeleton className="@[72rem]:col-span-5 min-h-[420px]" />
         ) : selectedView ? (
           <SelectedCluster
             view={selectedView}
@@ -229,7 +229,7 @@ export function DiscoveryPage() {
             onOpen={selectedView.observationId ? () => drawer.open(selectedView.observationId!) : undefined}
           />
         ) : (
-          <Card className="xl:col-span-5 flex flex-col justify-center gap-gutter-sm">
+          <Card className="@[72rem]:col-span-5 flex flex-col justify-center gap-gutter-sm">
             <Icon name="scatter_plot" className="text-display-lg text-on-surface-variant" />
             <h2 className="font-headline text-headline-md text-on-surface">No recurring cluster yet</h2>
             <p className="font-body text-body-sm text-on-surface-variant">
@@ -248,7 +248,7 @@ export function DiscoveryPage() {
           </span>
         </header>
         {discovery.status === "loading" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-lg">
+          <div className="grid grid-cols-1 @[40rem]:grid-cols-2 @[72rem]:grid-cols-4 gap-gutter-lg">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-36" />
             ))}
@@ -256,7 +256,7 @@ export function DiscoveryPage() {
         ) : cards.length === 0 ? (
           <p className="font-body text-body-md text-on-surface-variant">No clusters to investigate. Unclustered outliers stay on the map until similar observations recur.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-1 @[40rem]:grid-cols-2 @[72rem]:grid-cols-4 gap-gutter-lg items-stretch">
             {cards.map((item) => (
               <QueueCard
                 key={item.id}

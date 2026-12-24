@@ -41,7 +41,7 @@ export function ReportsPage() {
         <PageHeader title={title} description={description} badge={null} />
         {reports.status === "loading" ? (
           <div aria-busy="true" aria-label="Loading reports" className="flex flex-col gap-gutter-xl">
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+            <section className="grid grid-cols-1 @[40rem]:grid-cols-3 gap-gutter-lg">
               {Array.from({ length: 3 }, (_, i) => (
                 <Skeleton key={i} className="h-48" />
               ))}
@@ -121,7 +121,7 @@ export function ReportsPage() {
 
       <RunNotice state={notice} onDismiss={() => setNotice({ phase: "idle" })} />
 
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+      <section className="grid grid-cols-1 @[40rem]:grid-cols-3 gap-gutter-lg items-stretch">
         {cards.map((card: ReportCard) => (
           <Card key={card.id} tone={card.highlight ? "novel" : "default"} className="h-full flex flex-col justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">

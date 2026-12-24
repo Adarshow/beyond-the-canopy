@@ -81,7 +81,7 @@ function DrawerBody({ detail }: { detail: ObservationDetail }) {
           </div>
 
           <Section title="Evidence Scores">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
+            <div className="grid grid-cols-2 @[28rem]:grid-cols-3 gap-gutter-sm">
               <StatTile label="Known match" value={formatScore(analysis.scores.known_match)} tone="primary" />
               <StatTile label="Novelty" value={formatScore(analysis.scores.novelty)} tone="novel" />
               <StatTile label="Biological" value={formatScore(analysis.scores.biological)} />
@@ -120,7 +120,7 @@ function DrawerBody({ detail }: { detail: ObservationDetail }) {
             </ul>
           </Section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div className="grid grid-cols-1 @[28rem]:grid-cols-2 gap-gutter-md">
             <div className="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="font-label text-label-sm text-on-surface-variant">Investigation</span>
@@ -199,7 +199,7 @@ export function ObservationDrawer({ observationId, onClose }: { observationId: s
         role="dialog"
         aria-modal="true"
         aria-label={`Observation ${shortId(observationId)}`}
-        className="fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-surface-container border-l border-outline flex flex-col outline-none"
+        className="@container fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-surface-container border-l border-outline flex flex-col outline-none"
       >
         <header className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-outline">
           <div className="flex flex-col min-w-0">

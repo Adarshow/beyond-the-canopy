@@ -127,8 +127,8 @@ export function CameraTrapPage() {
       {reviewError && <p role="alert">Review status unavailable. {reviewError}</p>}
       <RunNotice state={analysis.state} onDismiss={() => analysis.setState({ phase: "idle" })} />
 
-      {frame ? <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-stretch">
-        <Card className="xl:col-span-8 flex flex-col gap-gutter-md">
+      {frame ? <section className="grid grid-cols-1 @[72rem]:grid-cols-12 gap-gutter-xl items-stretch">
+        <Card className="@[72rem]:col-span-8 flex flex-col gap-gutter-md">
           <header className="flex flex-wrap items-center justify-between gap-gutter-md">
             <div className="min-w-0">
               <h2 className="font-headline text-headline-md text-on-surface">Object Detection &amp; Bounding Boxes</h2>
@@ -156,7 +156,7 @@ export function CameraTrapPage() {
           <DetectionFrame image={frame.image} alt={frame.alt} boxes={frame.boxes} showBoxes={showBoxes} />
         </Card>
 
-        <Card as="aside" className="xl:col-span-4 flex flex-col justify-between gap-gutter-md">
+        <Card as="aside" className="@[72rem]:col-span-4 flex flex-col justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-md">
             <header>
               <h2 className="font-headline text-headline-md text-on-surface">Frame Quality &amp; Telemetry</h2>
@@ -203,7 +203,7 @@ export function CameraTrapPage() {
           <span className="font-mono text-mono-sm text-on-surface-variant">{gallery.length} recent triggers</span>
         </header>
         {recent.status === "loading" ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg">
+          <div className="grid grid-cols-1 @[28rem]:grid-cols-2 @[72rem]:grid-cols-4 gap-gutter-lg">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-64" />
             ))}
@@ -213,7 +213,7 @@ export function CameraTrapPage() {
             <p className="font-body text-body-md text-on-surface-variant">No analysed frames for this station yet. Upload a trap batch to start.</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-1 @[28rem]:grid-cols-2 @[72rem]:grid-cols-4 gap-gutter-lg items-stretch">
             {gallery.map((item, index) => {
               const isSelected = item.observationId ? item.observationId === frame?.observationId : index === 0 && !frame?.observationId;
               const body = (

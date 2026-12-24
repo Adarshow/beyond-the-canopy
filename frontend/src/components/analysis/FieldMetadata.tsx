@@ -10,7 +10,7 @@ export function FieldMetadata({ value, onChange }: Props) {
   const [omitGps] = useLocalState("btc.omitGps", false);
   return <details className="rounded border border-outline p-gutter-md">
     <summary className="cursor-pointer font-label">Field metadata (optional)</summary>
-    <div className="grid sm:grid-cols-3 gap-gutter-md mt-gutter-md">
+    <div className="grid @[28rem]:grid-cols-3 gap-gutter-md mt-gutter-md">
       {(["site_id", "event_id", "habitat", "season", "conditions", "elevation", "latitude", "longitude"] as const)
         .filter(key => !omitGps || (key !== "latitude" && key !== "longitude"))
         .map(key => {

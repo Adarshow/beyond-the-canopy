@@ -12,20 +12,48 @@
   }
 }
 
-.material-symbols-outlined {
-  font-family: "Material Symbols Outlined";
-  font-weight: 400;
-  font-feature-settings: "liga";
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  line-height: 1 !important;
-  box-sizing: content-box;
-  overflow: hidden;
-  white-space: nowrap;
-  direction: ltr;
-  vertical-align: middle;
-}
+
 
 [data-contrast="true"] .text-on-surface-variant { color: #f4fff6; }
 [data-contrast="true"] :focus-visible { outline: 3px solid #bbff95; outline-offset: 3px; }
+
+:root { color-scheme: dark; --radius: 0.75rem; }
+body { margin: 0; font-size: 14px; background: #0b1110; }
+* { scrollbar-width: thin; scrollbar-color: #344a3d transparent; }
+::selection { background: #8ad5ac40; color: #edfff4; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #8ad5ac; outline-offset: 4px;
+}
+.canopy-icon { display: inline-block; width: 1em; height: 1em; vertical-align: middle; }
+.canopy-card { box-shadow: 0 2px 12px #00000012, inset 0 1px 0 #ffffff03; }
+.metric-card { position: relative; min-height: 148px; overflow: hidden; }
+.metric-card::after { content: ""; position: absolute; bottom: 0; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, #8ad5ac55, transparent); }
+.nav-section { padding: 20px 12px 9px; color: #687e70; font-size: 9px; font-weight: 600; letter-spacing: .15em; }
+#sidebar { background: #0d1611; }
+#sidebar nav a { min-height: 40px; border-radius: 8px; }
+#sidebar nav a:hover { transform: translateX(2px); }
+#sidebar nav a { transition: background 150ms, color 150ms, transform 150ms; }
+#sidebar nav a span.font-label { font-size: 12px; }
+
+main { background: radial-gradient(ellipse at 80% 0, #25403215, transparent 50%); }
+header.sticky { min-height: 72px; background: #0b1110ed; backdrop-filter: blur(16px); }
+main h1 { letter-spacing: -.045em; line-height: 1.14; }
+main h2 { letter-spacing: -.025em; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea {
+  border-radius: 8px; border-color: #2a3b31; background-color: #0e1713;
+}
+input::placeholder, textarea::placeholder { color: #708779; }
+table { border-spacing: 0; }
+thead th { color: #8fa797; font-size: 11px; font-weight: 500; padding-top: 14px; padding-bottom: 14px; }
+tbody tr { transition: background-color 120ms; }
+tbody tr:hover { background: #8ad5ac05; }
+audio { filter: sepia(.2) saturate(.6); }
+.canopy-hero { position: relative; overflow: hidden; min-height: 220px; padding: clamp(24px,4vw,42px); border: 1px solid #385743; border-radius: 18px; background: linear-gradient(90deg,#0e211bf5 0%,#10291de8 40%,#18372235), url("./assets/images/indian-gaur.png") center 46%/cover; }
+.canopy-hero h2 { max-width: 500px; font-size: clamp(28px,3vw,42px); line-height: 1.13; letter-spacing: -.05em; }
+.canopy-hero p { max-width: 390px; color: #c0d2c4; margin-top: 12px; line-height: 1.6; }
+.canopy-hero a { margin-top: 24px; display: inline-flex; gap: 10px; align-items: center; color: #b1e5c4; font-size: 12px; }
+[data-contrast=true] { --ghost-muted: #e5f7ec; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

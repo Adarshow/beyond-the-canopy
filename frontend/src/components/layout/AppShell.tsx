@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { BlurFade } from "../magicui/blur-fade";
+import { MotionConfig } from "motion/react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useLocalState } from "../../hooks/useLocalState";
 import { useAsync } from "../../hooks/useAsync";
@@ -44,7 +46,7 @@ export function AppShell() {
   }, [mobileOpen]);
 
   return (
-    <div data-contrast={contrast} className="flex min-h-screen w-full bg-surface text-on-surface">
+    <MotionConfig reducedMotion="user"><div data-contrast={contrast} className="flex min-h-screen w-full bg-surface text-on-surface">
       <Sidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
@@ -60,11 +62,13 @@ export function AppShell() {
           systemStatus={status.status === "ready" ? status.value : { label: "Checking API…", healthy: true }}
           onOpenMenu={() => setMobileOpen(true)}
         />
-        <main className="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-xl max-w-[1600px] w-full mx-auto">
-          <Outlet />
+        <main className="@container flex-1 min-w-0 p-gutter-lg sm:p-gutter-xl lg:p-section max-w-[1600px] w-full mx-auto">
+          <BlurFade key={pathname} duration={0.3} blur="2px" className="flex min-w-0 w-full flex-col gap-gutter-xl">
+            <Outlet />
+          </BlurFade>
         </main>
       </div>
       {drawer.id && <ObservationDrawer key={drawer.id} observationId={drawer.id} onClose={drawer.close} />}
-    </div>
+    </div></MotionConfig>
   );
 }
