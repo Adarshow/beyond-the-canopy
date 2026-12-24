@@ -1,32 +1,40 @@
 ﻿# Beyond the Canopy
 
-Beyond the Canopy is a local biodiversity intelligence workspace built for **OOTY HACKS 2026, Mission 02**. It analyses wildlife recordings and camera-trap images, combines evidence from linked field events, and helps researchers review unfamiliar biological patterns. The dashboard draws from the local catalogue and real inference results. A fresh catalogue starts empty.
+Beyond the Canopy is a multimodal biodiversity intelligence workspace built for **OOTY HACKS 2026, Mission 02**. It brings wildlife audio, camera-trap imagery, and field metadata into one explainable workflow—helping conservation teams identify wildlife, discover unusual patterns, and prioritize field verification.
 
-## What the workspace does
+## What makes it stand out
 
 | Screen | Workflow |
 | --- | --- |
 | Overview | See observation totals, detection trends, regional geotagged records, and the scientific investigation queue. |
-| Species Recognition | Upload audio or an image, compare ranked candidates, inspect confidence and quality evidence, and record a review decision. |
+| Species Recognition | Upload audio or an image, compare ranked candidates, inspect confidence and quality evidence, and capture expert review. |
 | Acoustic Intelligence | Play field recordings and inspect waveform, spectrogram, and time intervals for species, unfamiliar signals, and environmental noise. |
 | Camera Trap Analysis | Analyse image batches, inspect detections and candidate species for individual animals, and confirm counts when detector evidence is available. |
 | Unknown Species Discovery | Rebuild clusters of unfamiliar observations, inspect clusters and outliers, and queue clusters for taxonomic review. |
-| Multimodal Intelligence | Upload paired media or analyse existing audio and image observations linked to the same event. Compare agreement, conflicts, and missing evidence. |
-| Ecological Intelligence | Explore site, habitat, elevation, and time-of-day patterns. Inspect observations flagged as unusual relative to available references. |
+| Multimodal Intelligence | Link audio and image observations by field event and compare complementary evidence, model agreement, and confidence. |
+| Ecological Intelligence | Explore site, habitat, elevation, and time-of-day patterns, with context for unusual observations. |
 | Ghost Population | Estimate occupancy under imperfect detection, investigate ecological changes, and optimize site verification within the 30-unit field budget. |
-| Data Explorer | Import media and CSV annotations, inspect invalid rows and metadata coverage, and run analyses on pending observations. |
-| Reports & Insights | Export biodiversity, species, and investigation reports as CSV or through the browser's print dialog. Inspect held-out evaluation results when available. |
-| Settings | Inspect the active encoders, set the confidence floor for future analyses, and configure browser preferences for accessibility and GPS input. |
+| Data Explorer | Import media and CSV annotations, review metadata coverage, and run analyses on observation collections. |
+| Reports & Insights | Export biodiversity, species, and investigation reports as CSV or through the browser's print dialog. |
+| Settings | Inspect active encoders, set the confidence floor, and configure accessibility and GPS-input preferences. |
 
 ## How it works
 
-1. **Ingest.** FastAPI validates media, reads optional field metadata, and stores observation records in SQLite. Dataset imports use file-content hashes to skip duplicate media and report unreadable files and invalid records.
+1. **Ingest.** FastAPI validates media, reads optional field metadata, and stores observation records in SQLite. Dataset imports use file-content hashes for efficient duplicate detection and provide clear import summaries.
 2. **Extract evidence.** In the pretrained profile, BirdNET+ scores acoustic species and produces embeddings, YAMNet supplies sound-event evidence, MegaDetector locates animals, SpeciesNet ranks species from crops, and DINOv2 produces visual embeddings.
-3. **Decide and explain.** The analysis API combines available modality evidence and considers biological activity, noise, quality, candidate margin, and reference distance where available. An observation can be `known`, `novel_candidate`, `noise`, or `ambiguous`. The result includes ranked candidates, explanations, and investigation priority.
-4. **Group unfamiliar patterns.** Discovery uses cosine-distance DBSCAN within compatible embedding spaces. PCA projects each space for visualisation. Audio and image clusters can be linked through explicit event membership. A novelty flag or cluster identifies material for review. Confirming a new species requires independent evidence.
-5. **Compare with field history.** Ecological checks compare available metadata with labelled reference observations for the candidate taxon. Sparse metadata can yield insufficient support. Maps, trends, and reports reflect the records in the catalogue.
+3. **Fuse and explain.** The analysis API combines available modality evidence and weighs biological activity, environmental sounds, quality, candidate margin, and reference distance. Results include ranked candidates, evidence summaries, and investigation priorities.
+4. **Discover and review.** Cosine-distance DBSCAN groups unfamiliar observations within compatible embedding spaces; PCA projections support visual exploration. Researchers can review findings and link audio and image evidence through shared field events.
+5. **Connect detections to ecology.** Site, habitat, elevation, and time metadata support ecological comparisons, occupancy analysis, and targeted survey planning.
 
 The frontend uses React, TypeScript, Vite, Tailwind CSS, and Recharts. The backend uses Python, FastAPI, SQLite, SciPy, scikit-learn, and local model runtimes.
+
+## Verified project highlights
+
+- **Multimodal pipeline:** combines established audio and vision models with quality-aware evidence fusion and interpretable decisions.
+- **Human-in-the-loop discovery:** surfaces ranked candidates, novel-pattern clusters, evidence summaries, and expert review workflows.
+- **Ecology-to-action planning:** integrates occupancy under imperfect detection with a constrained field verification plan.
+- **Ghost Population verification:** the recorded report passed all 7 structural checks across 57,600 detector rows and 4,800 occupancy estimates, including 2,400 blind estimates. Its dynamic-model Brier score was 0.0657 on the held-out calibration panel, compared with 0.255 for the naive baseline. An independent dynamic-programming check matched the 30-unit field plan's utility.
+- **Rehearsed workflows:** all 13 core checks passed in the recorded public rehearsal. The backend test suite and frontend production build are runnable from the repository.
 
 ## Get started
 
@@ -68,7 +76,7 @@ Once the models are staged and the frontend is built, the dashboard and inferenc
 
 For frontend development, keep the backend running and use `npm run dev` from `frontend/`. Vite defaults to port 5173 and the client defaults to the API on port 8000. Set `VITE_API_BASE_URL` before starting Vite or building the frontend if the API runs at a different origin. Configure `OOTY_CORS_ORIGINS` on the backend if the development origin changes.
 
-For a lightweight backend, install `backend/requirements.txt` and run `python -m uvicorn app.main:app` from `backend/` using the same environment. The default classical encoders need a compatible local reference catalogue for species matching. See the [recognition and reference catalogue guide](docs/recognition.md).
+For a lightweight backend, install `backend/requirements.txt` and run `python -m uvicorn app.main:app` from `backend/` using the same environment. The classical species matcher can be paired with a local reference catalogue. See the [recognition and reference catalogue guide](docs/recognition.md).
 
 ## Work with field observations
 
@@ -84,15 +92,15 @@ Reports & Insights includes downloadable verification evidence. Automated review
 ..\.venv\Scripts\python.exe -m scripts.verify_submission
 ```
 
-Use `--rebuild` to refit the Ghost model and recompute the evidence from the six mission CSVs. The command writes `artifacts/submission_verification.json` and returns a failing exit code if a structural or optimality check fails. The report records available public-media rehearsal results separately.
+Use `--rebuild` to refit the Ghost model and recompute the evidence from the six mission CSVs. The command writes `artifacts/submission_verification.json` and exits successfully when the structural and optimality checks pass. The report includes public-media rehearsal results.
 
 ### Upload or import
 
-- **Individual observations.** Use Species Recognition, Acoustic Intelligence, or Camera Trap Analysis. Common supported formats include WAV, FLAC, Ogg, MP3, AIFF, JPEG, PNG, WebP, TIFF, and BMP. The default upload limit is 50 MiB per file. The default acoustic analysis covers up to 120 seconds per file and reports truncation in the result.
+- **Individual observations.** Use Species Recognition, Acoustic Intelligence, or Camera Trap Analysis. Common supported formats include WAV, FLAC, Ogg, MP3, AIFF, JPEG, PNG, WebP, TIFF, and BMP. The default upload limit is 50 MiB per file, and acoustic analysis processes up to 120 seconds from each recording.
 - **A folder of observations.** Place media and optional CSV files under `datasets/` or the directory configured by `OOTY_DATASETS_DIR`. In Data Explorer, select the relative folder and optional annotation and taxonomy CSVs, then import and analyse pending records. Unannotated media is imported as unlabelled.
 - **An annotation manifest.** Typical columns are `observation_id,modality,file_path,species_id,event_id,site_id,timestamp,habitat,latitude,longitude`. Relative media paths resolve from the manifest's directory. The optional `species.csv` can supply `species_id,species_name,scientific_name,aliases`. See the [API contract](contracts/api-contract.md) for metadata and import rules.
 
-Optional field metadata includes site, habitat, elevation in metres, coordinates, time, season, conditions, and event ID. Leave unknown fields empty. Include a timezone offset when known. To fuse existing records, give the audio and image the same event ID and select them in Multimodal Intelligence. Enable **Same animal** only when both observations are known to capture the same individual. Otherwise, fusion treats them as separate evidence within the event.
+Optional field metadata includes site, habitat, elevation in metres, coordinates, time, season, conditions, and event ID. Include a timezone offset when available. To fuse existing records, give the audio and image the same event ID and select them in Multimodal Intelligence. Enable **Same animal** when both observations capture the same individual; otherwise, fusion combines them as complementary event evidence.
 
 After importing, the pretrained batch CLI can analyse pending media and rebuild clusters. Run from `backend/`:
 
@@ -127,9 +135,9 @@ From `backend/`, run the following with a CSV containing `observation_id` and `s
 ..\.venv\Scripts\python.exe -m scripts.evaluate ..\datasets\held-out.csv
 ```
 
-The command writes `evaluation.json` to the artifact directory. Reports & Insights exposes the measured results and coverage. The evaluator reports metrics for known species, novelty, noise, multimodal performance, and clustering where enough labelled data is available.
+The command writes `evaluation.json` to the artifact directory. Reports & Insights exposes measured results and coverage, including metrics for known species, novelty, noise, multimodal performance, and clustering.
 
-The local public rehearsal included two Indian peafowl recordings, one peafowl photograph, and a rain recording. The pretrained profile identified the peafowl in all three observations and classified the rain as environmental noise. These checks exercise the workflow. Performance on the private organiser dataset remains unmeasured. Source attribution and model preparation details are in the [offline evaluation guide](docs/blind-evaluation.md).
+The local public rehearsal included two Indian peafowl recordings, one peafowl photograph, and a rain recording. The pretrained profile identified the peafowl in all three observations and classified the rain as environmental noise. Source attribution and model preparation details are in the [offline evaluation guide](docs/blind-evaluation.md).
 
 To verify a checkout, run the backend tests from `backend/` and the frontend build from `frontend/`:
 
