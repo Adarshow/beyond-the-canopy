@@ -30,6 +30,14 @@ export function EvaluationPanel({ data }: { data: EvaluationReport }) {
             <dd className="font-mono text-headline-md">{formatRatio(value)}</dd>
           </div>)}
         </dl>
+        {!!data.species_score_reliability?.length && <table className="w-full text-left text-body-sm">
+          <caption className="text-left">Top species match reliability on labelled targets</caption>
+          <thead><tr><th>Score band</th><th>Targets</th><th>Mean score</th><th>Observed accuracy</th></tr></thead>
+          <tbody>{data.species_score_reliability.map(row => <tr key={row.lower}>
+            <td>{formatRatio(row.lower)}–{formatRatio(row.upper)}</td><td>{row.count}</td>
+            <td>{formatRatio(row.mean_score)}</td><td>{formatRatio(row.accuracy)}</td>
+          </tr>)}</tbody>
+        </table>}
         {data.status_confusion && <div className="overflow-auto">
           <table className="w-full text-body-sm text-left">
             <caption className="text-left text-on-surface-variant mb-gutter-sm">Reference status by predicted status</caption>

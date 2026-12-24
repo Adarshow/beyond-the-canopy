@@ -6,7 +6,10 @@ WEIGHTS = {"audio": 0.45, "image": 0.55}
 def fuse_evidence(
     evidence: list[Evidence], same_target: bool, thresholds: Thresholds
 ) -> tuple[Fusion, list[Candidate]]:
-    available = [item for item in evidence if item.quality_score > 0]
+    available = [
+        item for item in evidence
+        if item.quality_score > 0 or item.environmental_score >= 0.25
+    ]
     if same_target and any(
         item.quality_score >= thresholds.quality and item.biological_score >= thresholds.biological
         for item in available
@@ -16,7 +19,14 @@ def fuse_evidence(
             if item.quality_score >= thresholds.quality
             and (item.noise_score < thresholds.noise or item.biological_score >= thresholds.biological)
         ]
-    weights = {item.modality: WEIGHTS[item.modality] * item.quality_score for item in available}
+    weights = {
+        item.modality: WEIGHTS[item.modality] * (
+            max(item.quality_score, 0.25)
+            if item.environmental_score >= 0.25
+            else item.quality_score
+        )
+        for item in available
+    }
     total = sum(weights.values())
     weights = {key: weight / total for key, weight in weights.items()}
     candidates = {}

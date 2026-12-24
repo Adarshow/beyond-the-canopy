@@ -11,7 +11,7 @@ from scipy.ndimage import laplace
 from app.ml import embeddings, pretrained, public_taxonomy
 from app.ml.classifier import load_catalogue, reference_signal
 
-PIPELINE_VERSION = "camera-trap-v1"
+PIPELINE_VERSION = "camera-trap-v4"
 MAX_PIXELS = 48_000_000
 MAX_ANIMALS = 20
 
@@ -126,6 +126,15 @@ def reference_vector(path: Path, bbox: list[float] | None = None, *, wildlife: b
     return f"{space}:{'crop' if region else 'frame'}", encode([target], handle, revision)[0]
 
 
+def supported_species(candidates: list[dict], quality_score: float) -> bool:
+    """Apply the default quality, confidence and margin gates to individual crops."""
+    if not candidates or quality_score < 0.4:
+        return False
+    lead = candidates[0]["score"]
+    runner_up = candidates[1]["score"] if len(candidates) > 1 else 0.0
+    return lead >= 0.72 and lead - runner_up >= 0.12
+
+
 def image_assets(key: str, image: Image.Image, detections: list[dict]) -> dict[str, str]:
     directory = embeddings.media_dir() / "ml" / key
     thumbnail = image.copy()
@@ -139,7 +148,9 @@ def image_assets(key: str, image: Image.Image, detections: list[dict]) -> dict[s
             color = "#57e6bd" if detection["category"] == "animal" else "#ffc68b"
             draw.rectangle(bbox, outline=color, width=3)
             candidates = detection.get("candidates", [])
-            label = candidates[0]["species_name"] if candidates and candidates[0]["score"] >= 0.72 else detection["category"]
+            label = detection["category"]
+            if supported_species(candidates, detection.get("quality_score", 0)):
+                label = candidates[0]["species_name"]
             draw.text((bbox[0] + 4, bbox[1] + 4), label, fill=color, stroke_width=2, stroke_fill="black")
         embeddings.save_png(thumbnail, directory / "annotated.png")
         assets["annotated_image"] = f"/media/ml/{key}/annotated.png"
@@ -152,8 +163,9 @@ def analyze_image(file_path: str) -> dict:
     space, handle, revision = encoder_config()
     weights, threshold = detector_config()
     speciesnet_folder = os.getenv("OOTY_SPECIESNET_DIR", "")
+    naturalist_folder = os.getenv("OOTY_INAT21_DIR", "")
     detector_fingerprint = embeddings.cache_key(
-        weights, threshold, os.getenv("OOTY_MEGADETECTOR_REVISION", ""), speciesnet_folder,
+        weights, threshold, os.getenv("OOTY_MEGADETECTOR_REVISION", ""), speciesnet_folder, naturalist_folder,
         os.getenv("OOTY_SPECIESNET_REVISION", "4.0.3a"),
     )[:10]
     version = f"{PIPELINE_VERSION}-{space}-{detector_fingerprint}-{catalogue.revision}"
@@ -170,6 +182,7 @@ def analyze_image(file_path: str) -> dict:
     non_target = max((item["score"] for item in detections if item["category"] != "animal"), default=0)
     biological, noise, representative, candidates = 0.0, 0.0, None, {}
     taxonomy_model, unfamiliar_score = None, None
+    cross_model_conflict = False
     space_key = f"{space}:crop" if animals else f"{space}:frame"
     if animals:
         if len(animals) > MAX_ANIMALS:
@@ -178,22 +191,48 @@ def analyze_image(file_path: str) -> dict:
         crops = [image.crop(item["_pixels"]) for item in animals_to_match]
         speciesnet = public_taxonomy.load_speciesnet(speciesnet_folder) if speciesnet_folder else None
         public = speciesnet.predict(crops) if speciesnet else [([], 0.0, 0.0, 0.0)] * len(crops)
-        for item, crop, vector, recognition in zip(animals_to_match, crops, encode(crops, handle, revision), public, strict=True):
+        for index, (item, crop, vector, recognition) in enumerate(zip(animals_to_match, crops, encode(crops, handle, revision), public, strict=True)):
             match = catalogue.match(space_key, vector)
             pretrained_candidates, public_bio, public_noise, public_score = recognition
+            model_name = speciesnet.version if speciesnet else None
+            conflict = False
+            # Verify the strongest boxes independently while bounding CPU work per frame.
+            if naturalist_folder and speciesnet and index < 3 and item["score"] >= .65:
+                field = public_taxonomy.load_naturalist(naturalist_folder).predict(crop)
+                if field:
+                    field_lead = field[0]
+                    speciesnet_lead = pretrained_candidates[0] if pretrained_candidates else None
+                    disagreement = speciesnet_lead and field_lead["species_id"] != speciesnet_lead["species_id"]
+                    robust_speciesnet = supported_species(pretrained_candidates, 1.0)
+                    robust_field = supported_species(field, 1.0)
+                    uncertain_agreement = max(field_lead["score"], speciesnet_lead["score"] if speciesnet_lead else 0) < 0.75
+                    if disagreement and (robust_speciesnet or robust_field or uncertain_agreement):
+                        conflict = True
+                        cross_model_conflict = True
+                        warnings.append(f"Animal {index + 1}: SpeciesNet suggests {speciesnet_lead['species_name']}; "
+                                        f"iNaturalist suggests {field_lead['species_name']}. Review this crop.")
+                        pretrained_candidates = sorted([speciesnet_lead, field_lead], key=lambda c: -c["score"])
+                        pretrained_candidates = [{**c, "score": c["score"] / 2} for c in pretrained_candidates]
+                        public_score = pretrained_candidates[0]["score"]
+                        model_name = "SpeciesNet + iNaturalist 2021"
+                    elif robust_field:
+                        pretrained_candidates = field
+                        public_score = field_lead["score"]
+                        model_name = "SpeciesNet + iNaturalist 2021"
             use_public = bool(speciesnet) and (not match.candidates or public_score >= match.known)
             ranked = pretrained_candidates if use_public else match.candidates[:5]
             known = public_score if use_public else match.known
             distance = None if use_public else match.distance
-            unfamiliar = 1 - public_score if use_public and item["score"] >= 0.65 and public_noise < 0.55 else None
+            unfamiliar = 1 - public_score if use_public and not conflict and item["score"] >= 0.65 and public_noise < 0.55 else None
             crop_quality, _ = quality(crop)
             _, _, width, height = item["bbox"]
             area_factor = min(1, math.sqrt(width * height / 0.06))
             adjusted = (0.45 * score + 0.55 * crop_quality) * (0.65 + 0.35 * area_factor) * (0.75 + 0.25 * item["score"])
             item.update(quality_score=adjusted, candidates=ranked, prototype_distance=distance,
-                        taxonomy_model=speciesnet.version if use_public else None, unfamiliar_score=unfamiliar)
+                        taxonomy_model=model_name if use_public else None, unfamiliar_score=unfamiliar)
             reference_biology, _, _ = reference_signal(match)
-            rank = (known >= 0.72 and adjusted >= 0.4, item["score"] * adjusted, known)
+            rank = (use_public and model_name == "SpeciesNet + iNaturalist 2021" and adjusted >= .4,
+                    supported_species(ranked, adjusted), item["score"] * adjusted, known)
             if representative is None or rank > representative[0]:
                 representative = (rank, vector, distance, adjusted)
                 candidates = {candidate["species_id"]: candidate for candidate in ranked}
@@ -215,6 +254,8 @@ def analyze_image(file_path: str) -> dict:
         warnings.append("Using full-image matching. Animal count and location are unavailable without the detector.")
     if not handle:
         warnings.append("Using classical color and gradient features for visual matching.")
+    if taxonomy_model and candidates:
+        warnings.append("SpeciesNet uses visual evidence alone. Check the proposed species against the site's range records.")
     if not taxonomy_model and not catalogue.has_wildlife(space_key) and (animals or not weights):
         warnings.append("No compatible wildlife image prototypes are loaded.")
     if score < 0.4:
@@ -226,6 +267,7 @@ def analyze_image(file_path: str) -> dict:
         "modality": "image", "status": "processed", "quality_score": score, "quality_metrics": metrics,
         "biological_score": biological, "noise_score": noise, "prototype_distance": representative[2] if representative else None,
         "taxonomy_model": taxonomy_model, "unfamiliar_score": unfamiliar_score,
+        "cross_model_conflict": cross_model_conflict,
         "candidates": ranked, "embedding": representative[1].tolist() if representative else None,
         "embedding_space": f"image:{space_key}", "model_version": version, "detections": detections,
         "warnings": warnings, "assets": image_assets(key, image, detections),

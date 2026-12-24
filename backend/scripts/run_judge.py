@@ -9,6 +9,8 @@ from app.ml import pretrained, public_taxonomy
 
 
 def configure(root: Path, *, audio_encoder: str = "birdnet", yamnet_lite: bool = True) -> None:
+    if (root / "inat21" / "model.safetensors").is_file():
+        os.environ["OOTY_INAT21_DIR"] = str(root / "inat21")
     paths = {
         "OOTY_BIRDNET_DIR": root,
         "OOTY_YAMNET_LITE_MODEL": root / "yamnet.tflite",
@@ -46,6 +48,9 @@ def configure(root: Path, *, audio_encoder: str = "birdnet", yamnet_lite: bool =
 
 
 def warm_models() -> None:
+    if folder := os.getenv("OOTY_INAT21_DIR"):
+        public_taxonomy.load_naturalist(folder)
+        print("iNaturalist field classifier ready", flush=True)
     device = pretrained.device()
     models = (
         ("MegaDetector", pretrained.load_detector, (os.environ["OOTY_MEGADETECTOR_MODEL"], device)),
@@ -63,6 +68,28 @@ def warm_models() -> None:
         print(f"{name} ready", flush=True)
 
 
+def check_dashboard():
+    """Catch incomplete offline copies before loading the large checkpoints."""
+    import json
+
+    from app.ghost_population.data import SCHEMAS
+
+    dist = config.ROOT / "frontend" / "dist"
+    manifest = dist / ".vite" / "manifest.json"
+    if not (dist / "index.html").is_file() or not manifest.is_file():
+        raise ValueError("Dashboard missing. Run npm --prefix frontend run build from the repository root.")
+    chunks = json.loads(manifest.read_text(encoding="utf-8"))
+    if "index.html" not in chunks:
+        raise ValueError("Dashboard entry missing. Rebuild the frontend.")
+    for chunk in chunks.values():
+        for path in [chunk["file"], *chunk.get("css", []), *chunk.get("assets", [])]:
+            if not (dist / path).is_file():
+                raise ValueError(f"Missing dashboard asset {path}. Rebuild the frontend.")
+    missing = [f"{name}.csv" for name in SCHEMAS if not (config.GHOST_DATASETS / f"{name}.csv").is_file()]
+    if missing:
+        raise ValueError(f"Set OOTY_GHOST_DATASETS_DIR in backend/.env. Missing from {config.GHOST_DATASETS}: {', '.join(missing)}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, default=config.ARTIFACTS / "judge-models")
@@ -70,6 +97,7 @@ def main() -> int:
     parser.add_argument("--port", default=8000, type=int)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Load all local weights without starting the server.")
+    mode.add_argument("--check-demo", action="store_true", help="Check the dashboard, Ghost results and local models.")
     mode.add_argument("--batch", action="store_true", help="Analyse imported observations and rebuild clusters.")
     mode.add_argument("--rehearse", action="store_true", help="Run isolated public-media and local-catalogue checks.")
     parser.add_argument("--rehearsal-media", type=Path, default=config.DATASETS / "public-rehearsal",
@@ -88,6 +116,17 @@ def main() -> int:
         parser.error("--limit and --force require --batch.")
     try:
         audio_encoder = "mfcc" if args.audio_events_only or args.classical_audio else "birdnet24" if args.birdnet_legacy else "birdnet"
+        if args.check_demo:
+            from app.ghost_population.service import GhostStore
+            from app.ghost_population.verification import verify_snapshot
+
+            check_dashboard()
+            snapshot = GhostStore(config.GHOST_DATASETS, config.ARTIFACTS).get()
+            verification = verify_snapshot(snapshot)
+            if verification["status"] != "passed":
+                failed = [row["id"] for row in verification["checks"] if row["status"] != "pass"]
+                raise ValueError(f"Ghost verification failed: {', '.join(failed)}")
+            print("Dashboard and Ghost Population checks passed.", flush=True)
         configure(args.models.resolve(), audio_encoder=audio_encoder, yamnet_lite=not args.classical_audio)
         warm_models()
     except (ImportError, OSError, RuntimeError, ValueError) as error:
@@ -106,7 +145,7 @@ def main() -> int:
         if args.force:
             batch_args.append("--force")
         return analyze_dataset(batch_args)
-    if not args.check:
+    if not args.check and not args.check_demo:
         import uvicorn
 
         uvicorn.run("app.main:app", host=args.host, port=args.port)

@@ -82,6 +82,21 @@ def evaluate(truth, results, clusters, embeddings):
         }
     else:
         known_metrics = None
+    # Score reliability is measured on labelled targets, including abstentions
+    # with a ranked candidate. Ambiguous reference labels cannot establish correctness.
+    bins = defaultdict(list)
+    for row, result in samples:
+        if row["status"] == "ambiguous" or not result.candidates or result.fusion.scope != "target":
+            continue
+        lead = result.candidates[0]
+        correct = row["status"] == "known" and lead.species_id == row.get("species_id")
+        bins[min(4, int(lead.score * 5))].append((lead.score, int(correct)))
+    reliability = [
+        {"lower": index / 5, "upper": (index + 1) / 5, "count": len(entries),
+         "mean_score": statistics.mean(score for score, _ in entries),
+         "accuracy": statistics.mean(correct for _, correct in entries)}
+        for index, entries in sorted(bins.items())
+    ]
     usable = {result.observation_id for _, result in samples}
     reference_novel = {key for key in usable if truth[key]["status"] == "novel_candidate"}
     clustered_novel, clustered_non_novel = set(), set()
@@ -123,6 +138,7 @@ def evaluate(truth, results, clusters, embeddings):
         "status_macro_f1": f1_score(expected_status, predictions, labels=sorted(set(expected_status)), average="macro", zero_division=0),
         "status_confusion": confusion,
         "known_species": known_metrics,
+        "species_score_reliability": reliability,
         "unknown_detection": binary_metrics(expected_status, predictions, "novel_candidate"),
         "noise_detection": binary_metrics(expected_status, predictions, "noise"),
         "multimodal_status_accuracy": comparison,

@@ -7,8 +7,9 @@ THRESHOLDS = Thresholds()
 
 
 def evidence(modality, candidates=(), **signals):
+    quality = signals.pop("quality_score", 0.92)
     return Evidence(
-        modality=modality, quality_score=0.92,
+        modality=modality, quality_score=quality,
         candidates=list(candidates), taxonomy_model="public-taxonomy-fixture",
         **{"biological_score": 0.91, "noise_score": 0.02, **signals},
     )
@@ -46,6 +47,50 @@ def test_abstention_and_independently_supported_unfamiliar_signal():
     known_audio = evidence("audio", [taxon_candidate("Pavo cristatus", "Indian Peafowl", 0.92)])
     contrary_image = evidence("image", unfamiliar_score=0.87, embedding=[1, 0.3])
     assert decision([known_audio, contrary_image])[1][0] == "ambiguous"
+
+
+def test_environmental_audio_takes_priority_over_low_species_scores():
+    rain = evidence(
+        "audio",
+        [taxon_candidate("Balaena mysticetus", "Bowhead Whale", 0.09)],
+        biological_score=0.09,
+        noise_score=0.03,
+        environmental_score=0.957,
+        environmental_label="Rain",
+    )
+    assert decision([rain])[1][0] == "noise"
+
+    sea = evidence(
+        "audio",
+        [],
+        quality_score=0.0,
+        biological_score=0.08,
+        noise_score=0.38,
+        environmental_score=0.738,
+        environmental_label="Vehicle",
+    )
+    assert decision([sea])[1][0] == "noise"
+
+
+def test_cross_model_image_conflict_abstains():
+    conflicting = evidence(
+        "image",
+        [taxon_candidate("Papio anubis", "Olive Baboon", 0.82)],
+        biological_score=0.70,
+        cross_model_conflict=True,
+    )
+    assert decision([conflicting])[1][0] == "ambiguous"
+
+
+def test_strong_visual_taxonomy_can_support_a_known_result():
+    peafowl = taxon_candidate("Pavo cristatus", "Indian Peafowl", 0.901)
+    visual = evidence(
+        "image",
+        [peafowl],
+        biological_score=0.53,
+        quality_score=0.733,
+    )
+    assert decision([visual])[1][0] == "known"
 
 
 def test_higher_taxa_and_humans_do_not_become_species_predictions():

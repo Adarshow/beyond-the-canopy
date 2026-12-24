@@ -213,6 +213,7 @@ export interface ImportReport {
 }
 
 export interface EvaluationReport {
+  species_score_reliability?: { lower: number; upper: number; count: number; mean_score: number; accuracy: number }[];
   status?: string;
   reason?: string;
   sample_count?: number;

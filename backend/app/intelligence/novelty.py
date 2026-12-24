@@ -46,12 +46,38 @@ def classify_observation(
     )
     if not evidence:
         return "ambiguous", scores, "No processed modality evidence is available."
+    if any(item.cross_model_conflict for item in evidence):
+        return "ambiguous", scores, "Independent image classifiers disagree on the species. Review the crop instead of forcing a taxon."
+    if len(evidence) == 1 and evidence[0].modality == "audio":
+        audio = evidence[0]
+        if (
+            audio.environmental_score >= 0.25
+            and match < thresholds.known
+            and (
+                biological < thresholds.biological
+                or (audio.environmental_score >= 0.65 and noise >= thresholds.noise)
+            )
+        ):
+            label = f" ({audio.environmental_label})" if audio.environmental_label else ""
+            return "noise", scores, (
+                f"YAMNet strongly favored environmental sound{label} "
+                f"(score {audio.environmental_score:.2f}) with weak species evidence."
+            )
     if fusion.conflicting_evidence:
         return "ambiguous", scores, "High-quality modalities support different species for the linked target."
     if quality < thresholds.quality:
         return "ambiguous", scores, f"Observation quality ({quality:.2f}) is below {thresholds.quality:.2f}."
     if noise >= thresholds.noise and biological < thresholds.biological:
         return "noise", scores, f"Noise evidence ({noise:.2f}) exceeds biological evidence ({biological:.2f})."
+    if len(evidence) == 1 and evidence[0].modality == "audio":
+        audio = evidence[0]
+        if audio.environmental_windows >= 2 and biological < .2 and noise >= .5:
+            return "noise", scores, (
+                f"BirdNET and YAMNet both favored environmental sound in {audio.environmental_windows} windows. "
+                f"Peak biological support was {biological:.2f}."
+            )
+        if audio.multiple_leaders:
+            return "ambiguous", scores, "Different species led repeatedly in different windows. Review the timed calls."
     if (
         biological >= thresholds.biological and match >= thresholds.known
         and margin >= thresholds.margin
@@ -60,6 +86,22 @@ def classify_observation(
             return "known", scores, f"Known match {match:.2f}, candidate margin {margin:.2f}, reference distance {distance:.2f}."
         if taxonomy_support:
             return "known", scores, f"Pretrained taxonomy supports this species (match {match:.2f}, candidate margin {margin:.2f})."
+    visual_taxonomy_support = any(
+        item.modality == "image"
+        and item.taxonomy_model
+        and item.quality_score >= 0.65
+        and item.biological_score >= 0.45
+        for item in evidence
+    )
+    if (
+        visual_taxonomy_support
+        and match >= 0.70
+        and margin >= thresholds.margin
+    ):
+        return "known", scores, (
+            f"Strong pretrained visual taxonomy match {match:.2f} "
+            f"with candidate margin {margin:.2f}."
+        )
     if biological >= thresholds.biological and match < thresholds.known and not taxonomy_support and (
         (distance is not None and distance > thresholds.distance) or unfamiliar >= 0.60
     ):

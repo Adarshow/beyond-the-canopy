@@ -93,17 +93,62 @@ class SpeciesNet:
         torch = self.torch
         with embeddings.model_lock, torch.inference_mode():
             for start in range(0, len(crops), 4):
-                batch = np.stack([
-                    np.asarray(crop.resize((480, 480), Image.Resampling.BILINEAR), dtype=np.float32) / 255
-                    for crop in crops[start:start + 4]
-                ])
-                logits = self.model(torch.from_numpy(batch).to(self.device))
+                batch = []
+                for crop in crops[start:start + 4]:
+                    pixels = torch.from_numpy(np.array(crop)).permute(2, 0, 1).float()[None] / 255
+                    resized = torch.nn.functional.interpolate(
+                        pixels, size=(480, 480), mode="bilinear", align_corners=False, antialias=False,
+                    )
+                    # The publisher quantizes resized crops to uint8 before inference.
+                    batch.append((resized[0] * 255.999).byte().permute(1, 2, 0).float() / 255)
+                logits = self.model(torch.stack(batch).to(self.device))
                 if logits.shape[-1] != len(self.labels):
                     raise ValueError("SpeciesNet classifier and label counts differ.")
                 scores, indices = torch.softmax(logits, dim=-1).topk(min(15, len(self.labels)))
                 for probabilities, labels in zip(scores.cpu().tolist(), indices.cpu().tolist(), strict=True):
                     output.append(speciesnet_result({"classes": [self.labels[index] for index in labels], "scores": probabilities}))
         return output
+
+
+class Naturalist:
+    """Independent field-photo classifier using the staged publisher taxonomy."""
+
+    def __init__(self, folder):
+        import torch
+        import timm
+        from timm.data import create_transform
+
+        root = Path(folder)
+        cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+        self.labels = cfg["label_names"]
+        self.descriptions = cfg["label_descriptions"]
+        self.torch = torch
+        self.device = device()
+        self.model = timm.create_model("convnext_large_mlp", num_classes=len(self.labels),
+                                       checkpoint_path=str(root / "model.safetensors")).eval().to(self.device)
+        preprocessing = cfg["pretrained_cfg"]
+        self.transform = create_transform(**{key: preprocessing[key] for key in
+                                              ("input_size", "mean", "std", "interpolation", "crop_pct")})
+
+    def predict(self, crop):
+        with embeddings.model_lock, self.torch.inference_mode():
+            logits = self.model(self.transform(crop)[None].to(self.device))
+            scores, indices = logits.softmax(-1)[0].topk(5)
+        ranked = []
+        for score, index in zip(scores.tolist(), indices.tolist()):
+            name = self.labels[index]
+            common, _, group = self.descriptions[name].rpartition(", ")
+            if group.lower() in {"plant", "fungus", "alga"}:
+                continue
+            candidate = taxon_candidate(name, common, score)
+            if candidate:
+                ranked.append(candidate)
+        return ranked
+
+
+@lru_cache(maxsize=1)
+def load_naturalist(folder):
+    return Naturalist(folder)
 
 
 class BirdNet:
@@ -180,6 +225,7 @@ class YamnetLite:
             float(scores[strongest]) if strongest is not None else 0.0,
             self.labels[strongest] if strongest is not None else None,
         )
+
 
 
 class BirdNetLegacy:

@@ -24,6 +24,7 @@ NOISE_CLASSES = frozenset({
     "thunderstorm", "water", "stream", "waterfall", "waves, surf", "vehicle", "engine",
     "motor vehicle (road)", "car", "traffic noise, roadway noise", "train", "aircraft",
     "truck", "motorcycle", "speech", "conversation", "music", "silence", "white noise", "pink noise",
+    "chainsaw", "power tool", "jackhammer", "drill", "mechanical fan", "air conditioning",
 })
 
 

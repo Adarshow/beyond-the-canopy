@@ -5,7 +5,11 @@ import type { DetectionBox, FrameView, GalleryItem } from "../types/cameraTrap";
 import type { AnalysedObservation } from "./analysisRuns";
 import { resolveMediaUrl } from "./api";
 
-const SPECIES_LABEL_THRESHOLD = 0.72;
+function supportedSpecies(detection: ImageDetection) {
+  const [top, runnerUp] = detection.candidates ?? [];
+  if (!top || (detection.quality_score ?? 0) < 0.4) return;
+  if (top.score >= 0.72 && top.score - (runnerUp?.score ?? 0) >= 0.12) return top;
+}
 
 function boxTone(detection: ImageDetection, status: AnalysisResponse["status"]): Tone {
   if (detection.category !== "animal") return "warning";
@@ -15,11 +19,11 @@ function boxTone(detection: ImageDetection, status: AnalysisResponse["status"]):
 function boxes(detections: ImageDetection[], status: AnalysisResponse["status"]): DetectionBox[] {
   const counts = new Map<string, number>();
   return detections.map((detection, index) => {
-    const top = detection.candidates?.[0];
-    const name = top && top.score >= SPECIES_LABEL_THRESHOLD ? top.species_name : detection.category.charAt(0).toUpperCase() + detection.category.slice(1);
+    const top = supportedSpecies(detection);
+    const name = top?.species_name ?? detection.category.charAt(0).toUpperCase() + detection.category.slice(1);
     const nth = (counts.get(name) ?? 0) + 1;
     counts.set(name, nth);
-    const score = top && top.score >= SPECIES_LABEL_THRESHOLD ? top.score : detection.score;
+    const score = top?.score ?? detection.score;
     const [x, y, width, height] = detection.bbox;
     return { id: `${index}`, x, y, width, height, label: `${name} #${nth} · ${formatRatio(score)}`, tone: boxTone(detection, status) };
   });

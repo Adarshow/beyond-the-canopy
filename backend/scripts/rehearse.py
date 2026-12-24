@@ -65,7 +65,10 @@ def overlaps(decision):
     events = decision["modalities"]["audio"]["events"]
     first = [event for event in events if event.get("species_id") == "taxon:pavo-cristatus"]
     second = [event for event in events if event.get("species_id") == "taxon:felis-catus"]
-    return any(max(a["start"], b["start"]) < min(a["end"], b["end"]) for a in first for b in second)
+    taxa = {event.get("species_id") for event in events if event.get("type") == "species"}
+    return taxa == {"taxon:pavo-cristatus", "taxon:felis-catus"} and any(
+        max(a["start"], b["start"]) < min(a["end"], b["end"]) for a in first for b in second
+    )
 
 
 def public_profile(client, folder, paths, results):

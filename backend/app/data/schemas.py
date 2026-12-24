@@ -56,6 +56,11 @@ class Evidence(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
     modality: Modality
+    environmental_windows: int = Field(default=0, ge=0)
+    environmental_score: Score = 0
+    environmental_label: Identifier | None = None
+    cross_model_conflict: bool = False
+    multiple_leaders: bool = False
     status: str = "processed"
     quality_score: Score
     biological_score: Score
@@ -100,6 +105,9 @@ class ModalityView(BaseModel):
     quality: Score | None = None
     biological_score: Score | None = None
     noise_score: Score | None = None
+    environmental_score: Score = 0
+    environmental_label: Identifier | None = None
+    cross_model_conflict: bool = False
     prototype_distance: float | None = None
     taxonomy_model: Identifier | None = None
     unfamiliar_score: Score | None = None

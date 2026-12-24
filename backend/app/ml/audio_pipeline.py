@@ -23,7 +23,7 @@ FFT = 512
 MELS = 64
 WINDOW_SECONDS = 3.0
 STRIDE_SECONDS = 1.5
-PIPELINE_VERSION = "acoustic-v3"
+PIPELINE_VERSION = "acoustic-v7"
 PUBLIC_MIN_MATCH = 0.72
 PUBLIC_MIN_MARGIN = 0.12
 
@@ -168,14 +168,17 @@ def window_features(audio: Audio, logmel: np.ndarray, flatness: np.ndarray, hand
             if local_taxonomy:
                 candidates, biological = [], 0.0
             unfamiliar = None
+            environmental_agreement = False
             if lite:
                 broad_bio, environmental, environmental_label = lite.predict(samples[::audio.rate // RATE])
+                environmental_agreement = (not local_taxonomy and min(noise, environmental) >= .15
+                                           and noise > 2 * biological and environmental > 2 * broad_bio)
                 if environmental > noise:
                     noise, noise_label = environmental, environmental_label
                 if broad_bio >= 0.68 and noise < 0.55 and biological < 0.40:
                     unfamiliar = min(broad_bio, 1 - biological)
                 biological = max(biological, broad_bio)
-            yield start, end, vector, biological, noise, noise_label, candidates, unfamiliar
+            yield start, end, vector, biological, noise, noise_label, candidates, unfamiliar, environmental_agreement
             continue
         if yamnet:
             rows = np.flatnonzero((centers >= start) & (centers < end))
@@ -200,7 +203,7 @@ def window_features(audio: Audio, logmel: np.ndarray, flatness: np.ndarray, hand
                 biological, environmental, environmental_label = lite.predict(samples)
                 if environmental >= noise:
                     noise, noise_label = environmental, environmental_label
-        yield start, end, vector, biological, noise, noise_label, [], None
+        yield start, end, vector, biological, noise, noise_label, [], None, False
 
 
 def acoustic_species_model(handle: str, rate: int):
@@ -272,10 +275,40 @@ def public_headline(clear_windows: dict[str, list[RepresentativeWindow]]) -> Rep
     if not clear_windows:
         return None
     strongest = [
-        (min(len(windows), 3), max(windows, key=lambda window: window.candidates[0]["score"]))
+        (len(windows), max(windows, key=lambda window: window.candidates[0]["score"]))
         for windows in clear_windows.values()
     ]
     return max(strongest, key=lambda item: (item[0], item[1].candidates[0]["score"]))[1]
+
+
+def resolve_short_calls(audio, model, events, sound_model):
+    """Look for brief calls masked by a stronger, longer foreground call."""
+    known = [event for event in events if event["type"] == "species"]
+    if not known:
+        return
+    step = audio.rate // 4
+    length = 2 * step
+    offsets = range(0, len(audio.samples) - length + 1, step)
+    # Bound latency even on long recordings and sample across the whole clip.
+    for index in np.linspace(0, len(offsets) - 1, min(48, len(offsets)), dtype=int):
+        offset = offsets[index]
+        start, end = offset / audio.rate, (offset + length) / audio.rate
+        concurrent = {e["species_id"] for e in known if e["start"] < end and e["end"] > start}
+        if not concurrent:
+            continue
+        _, ranked, _, noise, _ = model.predict(audio.samples[offset:offset + length])
+        if not ranked or ranked[0]["species_id"] in concurrent:
+            continue
+        lead = ranked[0]
+        rival = ranked[1]["score"] if len(ranked) > 1 else 0.0
+        if lead["score"] >= PUBLIC_MIN_MATCH and lead["score"] - max(noise, rival) >= PUBLIC_MIN_MARGIN:
+            if sound_model:
+                context = audio.samples[offset:offset + audio.rate:audio.rate // RATE]
+                animal, ambient, _ = sound_model.predict(context)
+                if animal < .25 or animal <= ambient:
+                    continue
+            events.append({"type": "species", "start": start, "end": end,
+                           "label": lead["species_name"], **lead})
 
 
 def analyze_audio(file_path: str) -> dict:
@@ -302,7 +335,9 @@ def analyze_audio(file_path: str) -> dict:
     representative = None
     unfamiliar_vectors = []
     strongest_bio, strongest_noise = 0.0, 0.0
-    for start, end, vector, biological, noise, noise_label, public, unfamiliar in window_features(audio, logmel, flatness, handle):
+    environmental_windows = 0
+    for start, end, vector, biological, noise, noise_label, public, unfamiliar, agreement in window_features(audio, logmel, flatness, handle):
+        environmental_windows += int(agreement)
         match: Match = catalogue.match(space, vector)
         ref_bio, ref_noise, ref_label = reference_signal(match)
         # A weak species prototype match cannot override independent sound evidence.
@@ -333,7 +368,7 @@ def analyze_audio(file_path: str) -> dict:
                     candidates[species_id] = candidate
                 if candidate["score"] >= (PUBLIC_MIN_MATCH if use_public else max(0.74, top_score - 0.10)):
                     events.append({**period, "type": "species", "label": candidate["species_name"], **candidate})
-        if noise >= 0.65 and noise_label:
+        if (noise >= 0.65 or agreement) and noise_label:
             events.append({**period, "type": "noise", "label": noise_label, "score": noise})
         if bio >= .65 and supported_match < PUBLIC_MIN_MATCH and (noise < .75 or bio >= noise) and (
             (distance is not None and distance > .30) or (unfamiliar or 0) >= .60
@@ -355,12 +390,32 @@ def analyze_audio(file_path: str) -> dict:
         # keep the headline candidate margin tied to the representative window.
         if using_birdnet or not ranked:
             ranked = representative.candidates[:5]
+    if using_birdnet and not mode and representative and representative.uses_public_taxonomy:
+        sound_model = public_taxonomy.load_yamnet_lite(lite_path) if lite_path else None
+        resolve_short_calls(audio, acoustic_species_model(handle, audio.rate), events, sound_model)
+    detected_species = {event["species_id"] for event in events if event["type"] == "species"}
+    if len(detected_species) > 1:
+        audio.warnings.append(
+            "Multiple species reached the event threshold. The headline describes one window. "
+            "Review the timeline before assigning a species to the recording."
+        )
     discovery_vector = representative.vector if representative else None
     if unfamiliar_vectors and (not ranked or ranked[0]["score"] < PUBLIC_MIN_MATCH):
         mean = np.mean(unfamiliar_vectors, axis=0)
         if np.any(mean):
             discovery_vector = embeddings.normalize(mean)
+    support = sorted((len(windows) for windows in clear_public_windows.values()), reverse=True)
+    environmental_score, environmental_label = 0.0, None
+    if lite_path and using_birdnet:
+        sound_model = public_taxonomy.load_yamnet_lite(lite_path)
+        _, environmental_score, environmental_label = sound_model.predict(
+            audio.samples[::max(1, audio.rate // RATE)]
+        )
     result = {
+        "environmental_windows": environmental_windows,
+        "environmental_score": environmental_score,
+        "environmental_label": environmental_label,
+        "multiple_leaders": len(support) > 1 and support[1] >= 2 and support[0] < 2 * support[1],
         "modality": "audio", "status": "processed", "quality_score": audio.quality,
         "biological_score": strongest_bio, "noise_score": strongest_noise,
         "prototype_distance": representative.distance if representative is not None else None,

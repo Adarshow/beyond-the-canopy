@@ -54,11 +54,13 @@ cd ..
 
 ### 3. Start the application
 
+For the full demo, place the six organiser CSVs in the Ghost Population directory or set `OOTY_GHOST_DATASETS_DIR` in `backend/.env`. The `--check-demo` command checks the built dashboard assets, prepares and verifies Ghost Population results, and loads the local models. Use `--check` for models alone.
+
 From the repository root:
 
 ```powershell
 cd backend
-..\.venv\Scripts\python.exe -m scripts.run_judge --check
+..\.venv\Scripts\python.exe -m scripts.run_judge --check-demo
 ..\.venv\Scripts\python.exe -m scripts.run_judge
 ```
 

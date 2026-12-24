@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BiodiversityMap, type MapLayer } from "../components/charts/BiodiversityMap";
-import { ObservationTrendChart } from "../components/charts/ObservationTrendChart";
 import { ActivityItem } from "../components/observations/ActivityItem";
 import { InvestigationItem } from "../components/observations/InvestigationItem";
 import { ObservationCard } from "../components/observations/ObservationCard";
@@ -20,6 +19,10 @@ import { sourceRoute } from "../lib/status";
 import { clearApiCache } from "../services/api";
 import { loadOverview } from "../services/overviewData";
 import type { Investigation } from "../types/overview";
+
+const ObservationTrendChart = lazy(async () => ({
+  default: (await import("../components/charts/ObservationTrendChart")).ObservationTrendChart,
+}));
 
 const layerOptions: { value: MapLayer; label: string }[] = [
   { value: "all", label: "All Layers" },
@@ -173,7 +176,9 @@ export function OverviewPage() {
               <span className="font-label text-label-sm text-on-surface-variant">7-Day Wildlife Observations</span>
               <div className="bg-surface-container-low border border-outline rounded p-gutter-md">
                 {data.trend.length > 0 ? (
-                  <ObservationTrendChart data={data.trend} label="Line chart of wildlife observations over the last 7 days" />
+                  <Suspense fallback={<Skeleton className="h-full" />}>
+                    <ObservationTrendChart data={data.trend} label="Line chart of wildlife observations over the last 7 days" />
+                  </Suspense>
                 ) : (
                   <p className="h-44 flex items-center justify-center font-body text-body-sm text-on-surface-variant">No timestamped observations yet.</p>
                 )}

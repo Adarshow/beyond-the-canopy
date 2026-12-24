@@ -176,6 +176,15 @@ def test_image_detector_regions_and_empty_frames(recognition_root, monkeypatch):
     assert dark["noise_score"] < 0.75
 
 
+def test_camera_labels_require_clear_species_evidence():
+    supported = vision_pipeline.supported_species
+    assert supported([{"score": .91}, {"score": .04}], .75)
+    assert not supported([{"score": .91}, {"score": .84}], .75)
+    assert not supported([{"score": .97}], .28)
+    assert not supported([{"score": .51}], .8)
+    assert not supported([], .8)
+
+
 def test_sound_event_merge_keeps_overlapping_species():
     records = [
         {"type": "species", "species_id": "A", "label": "A", "start": 0, "end": 3, "score": 0.8},
@@ -218,6 +227,43 @@ def test_public_audio_preserves_two_supported_species_in_same_window(recognition
     events = [event for event in result["events"] if event["type"] == "species"]
     assert {event["species_id"] for event in events} == {"taxon:pavo-cristatus", "taxon:turdus-merula"}
     assert all(event["start"] == 0 and event["end"] > 3 for event in events)
+    assert any("Multiple species" in warning for warning in result["warnings"])
+
+
+def test_short_call_fallback_uses_stable_overlap_window():
+    samples = np.concatenate((
+        np.sin(np.arange(48000) * 0.1).astype(np.float32),
+        np.sin(np.arange(48000) * 0.2).astype(np.float32),
+    ))
+    audio = audio_pipeline.Audio(
+        samples=samples,
+        duration=len(samples) / 32000,
+        quality=0.9,
+        warnings=[],
+        rate=32000,
+    )
+    events = [{
+        "type": "species",
+        "species_id": "taxon:pavo-cristatus",
+        "label": "Indian Peafowl",
+        "start": 0,
+        "end": 3,
+        "score": 0.88,
+    }]
+
+    class ShortCallModel:
+        def predict(self, window):
+            assert len(window) >= 16000
+            return np.ones(1280), [
+                taxon_candidate("Felis catus", "Domestic Cat", 0.82),
+                taxon_candidate("Turdus merula", "Common Blackbird", 0.20),
+            ], 0.82, 0.05, "Domestic Cat"
+
+    audio_pipeline.resolve_short_calls(audio, ShortCallModel(), events, None)
+    assert any(
+        event["species_id"] == "taxon:felis-catus"
+        for event in events
+    )
 
 
 def mp3_file(root, name="clip.mp3"):
