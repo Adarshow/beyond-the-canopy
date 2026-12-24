@@ -10,6 +10,23 @@ from app.ghost_population.verification import verify_snapshot
 def submission_report(snapshot, artifacts: Path):
     ghost = verify_snapshot(snapshot)
     try:
+        benchmark = json.loads((artifacts / "public-benchmark-results.json").read_text(encoding="utf-8"))
+        public_benchmark = {
+            "status": "recorded",
+            "total": benchmark["total"],
+            "exact_matches": benchmark["exact_matches"],
+            "accuracy_percent": benchmark["accuracy_percent"],
+            "known_exact_matches": benchmark["known_exact_matches"],
+            "known_cases": benchmark["known_cases"],
+            "noise_exact_matches": benchmark["noise_exact_matches"],
+            "noise_cases": benchmark["noise_cases"],
+            "wrong_named": benchmark["wrong_named"],
+            "uncertain_or_unfamiliar_known_cases": benchmark["uncertain_or_unfamiliar_known_cases"],
+            "source": benchmark["benchmark"],
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        public_benchmark = {"status": "unavailable"}
+    try:
         record = json.loads((artifacts / "rehearsal.json").read_text(encoding="utf-8"))
         if record.get("status") != "completed":
             raise ValueError("Rehearsal is incomplete")
@@ -29,6 +46,7 @@ def submission_report(snapshot, artifacts: Path):
         "runtime": analysis_runtime(),
         "ghost_population": ghost,
         "public_media_rehearsal": rehearsal,
+        "public_benchmark": public_benchmark,
         "private_media_evaluation": {"status": "unmeasured_in_this_report", "endpoint": "/api/evaluation"},
         "entry_points": {
             "recognition_dashboard": "/species-recognition", "ghost_dashboard": "/ghost-population",

@@ -14,6 +14,16 @@ interface VerificationReport {
     budget_frontier: Array<{ budget: number; maximum_utility: number | null }>;
   };
   public_media_rehearsal: { status: "recorded"; core_passed: number; core_checks: number } | { status: "unavailable" };
+  public_benchmark?: {
+    status: "recorded";
+    total: number;
+    exact_matches: number;
+    accuracy_percent: number;
+    known_exact_matches: number;
+    known_cases: number;
+    noise_exact_matches: number;
+    noise_cases: number;
+  } | { status: "unavailable" };
 }
 
 const load = () => request<VerificationReport>("/api/judging", {}, 180_000);
@@ -36,7 +46,7 @@ export function SubmissionVerification() {
     <button className="text-body-sm text-primary mt-gutter-sm hover:underline" type="button" onClick={report.reload}>Retry verification</button>
   </Card>;
 
-  const { ghost_population: ghost, public_media_rehearsal: media } = report.value;
+  const { ghost_population: ghost, public_media_rehearsal: media, public_benchmark: benchmark } = report.value;
   const checked = ghost.checks.filter((check) => check.status === "pass").length;
   return (
     <Card className="space-y-gutter-md">
@@ -62,6 +72,11 @@ export function SubmissionVerification() {
           <p className="text-body-sm text-on-surface-variant">Public media core checks</p>
           <span className="font-mono text-headline-md">{media.status === "recorded" ? `${media.core_passed} / ${media.core_checks}` : "Unavailable"}</span>
         </div>
+        {benchmark?.status === "recorded" && <div className="rounded border border-outline bg-surface-container-low p-gutter-md">
+          <p className="text-body-sm text-on-surface-variant">Unseen public benchmark</p>
+          <span className="font-mono text-headline-md">{benchmark.accuracy_percent.toFixed(1)}%</span>
+          <p className="text-body-sm text-on-surface-variant mt-gutter-xs">{benchmark.noise_exact_matches}/{benchmark.noise_cases} noise · {benchmark.known_exact_matches}/{benchmark.known_cases} known</p>
+        </div>}
       </div>
       <ul className="grid md:grid-cols-2 gap-gutter-sm text-body-sm">
         {ghost.checks.map((check) => <li className="flex items-center gap-gutter-sm" key={check.id}>

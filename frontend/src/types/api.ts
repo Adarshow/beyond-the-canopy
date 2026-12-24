@@ -58,6 +58,9 @@ export interface ModalityView {
   quality?: number | null;
   biological_score?: number | null;
   noise_score?: number | null;
+  environmental_score?: number;
+  environmental_label?: string | null;
+  cross_model_conflict?: boolean;
   prototype_distance?: number | null;
   taxonomy_model?: string | null;
   unfamiliar_score?: number | null;

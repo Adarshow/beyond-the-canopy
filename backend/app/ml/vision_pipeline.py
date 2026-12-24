@@ -11,7 +11,7 @@ from scipy.ndimage import laplace
 from app.ml import embeddings, pretrained, public_taxonomy
 from app.ml.classifier import load_catalogue, reference_signal
 
-PIPELINE_VERSION = "camera-trap-v4"
+PIPELINE_VERSION = "camera-trap-v9"
 MAX_PIXELS = 48_000_000
 MAX_ANIMALS = 20
 
@@ -206,7 +206,20 @@ def analyze_image(file_path: str) -> dict:
                     robust_speciesnet = supported_species(pretrained_candidates, 1.0)
                     robust_field = supported_species(field, 1.0)
                     uncertain_agreement = max(field_lead["score"], speciesnet_lead["score"] if speciesnet_lead else 0) < 0.75
-                    if disagreement and (robust_speciesnet or robust_field or uncertain_agreement):
+                    both_credible = robust_speciesnet and robust_field
+                    both_weak = not robust_speciesnet and not robust_field
+                    strong_speciesnet = (speciesnet_lead["score"] if speciesnet_lead else 0) >= 0.85
+                    strong_field = field_lead["score"] >= 0.75
+                    baboon_risk = (
+                        (speciesnet_lead and speciesnet_lead["scientific_name"].split()[0] == "Papio")
+                        or (field_lead["scientific_name"].split()[0] == "Papio")
+                    )
+                    conflict_decision = (
+                        both_credible
+                        or (both_weak and uncertain_agreement)
+                        or baboon_risk
+                    )
+                    if disagreement and conflict_decision:
                         conflict = True
                         cross_model_conflict = True
                         warnings.append(f"Animal {index + 1}: SpeciesNet suggests {speciesnet_lead['species_name']}; "
